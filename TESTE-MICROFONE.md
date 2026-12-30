@@ -67,7 +67,10 @@ Um pedido de cada vez: `Ctrl+Alt+G`, fala, espera ela agir.
 | **Nomes em inglês** | "abre o Obsidian", "abre o VS Code", "abre o ChatGPT", "abre o Discord" | Nomes estrangeiros são o erro mais comum. |
 | **Números** | "coloca o volume em trinta e cinco", "começa um foco de vinte minutos" | Se o número saiu certo. |
 | **Lembrete** | "me lembra daqui a dez minutos de beber água" | Se ela guardou e se avisa na hora. |
-| **Com música** | Coloque um vídeo tocando baixo e peça "que horas são" | Se o barulho atrapalha. |
+| **Com música** | Coloque uma música cantada na caixa de som, no volume de sempre. Espere uns 5 segundos e diga "Íris, que horas são?" sem gritar | Se ela atende pelo nome e para de ouvir logo que você para de falar. |
+| **Com vídeo** | Coloque um vídeo com alguém falando e peça "Íris, pausa o vídeo" | Se ela pega só a sua voz, e não a do vídeo. |
+| **Música alta e fone** | Repita com o volume bem alto e depois com fone de ouvido | Até que volume ela entende. Com fone, tem que ser igual ao silêncio. |
+| **Só a música** | Deixe a música tocando uns 5 minutos, sem falar | Ela não pode acordar sozinha. |
 | **Mais longe** | Afaste-se um pouco do microfone e peça "abre a calculadora" | Até onde ela ainda entende. |
 | **Pedido comprido** | "Íris, abre o youtube e depois me fala que horas são" | Se ela entende ou se enrola. |
 

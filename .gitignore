@@ -9,3 +9,6 @@
 overrides.json
 
 /instalador/saida/
+
+# O que ela aprendeu com o uso: fica só no computador da pessoa.
+aprendido.json

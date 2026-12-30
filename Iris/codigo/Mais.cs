@@ -110,6 +110,13 @@ public static class Mais
         string resto = l.Count > 1 ? " Também tem: " + string.Join(", ", l.Skip(1).Take(2).Select(x => "“" + x.Name + "”")) + (l.Count > 3 ? " e mais " + (l.Count - 3) : "") + "." : "";
         return "Achei “" + a.Name + "” em " + Onde(a.DirectoryName) + ", de " + a.LastWriteTime.ToString("dd/MM", pt) + ". Abri a pasta com ele marcado." + resto;
     }
+    // Os arquivos com esses pedaços no nome (ou no nome da pasta), do mais parecido e mais novo para o mais antigo. Sem abrir nada.
+    public static List<FileInfo> Arquivos(IEnumerable<string> pedacos, string extensoes)
+    {
+        var ext = new HashSet<string>(extensoes.Split(' ')); var termos = pedacos.Where(w => w.Length >= 2).Select(w => w.Length > 5 ? w.Substring(0, 5) : w).ToList(); var l = new List<KeyValuePair<FileInfo, int>>(); var r = Stopwatch.StartNew(); int vistos = 0;
+        foreach (string raiz in Raizes()) Varre(raiz, 0, x => { vistos++; if (!ext.Contains(x.Extension.TrimStart('.').ToLowerInvariant())) return; string n = Cerebro.Limpa(Path.GetFileNameWithoutExtension(x.Name)), d = Cerebro.Limpa(x.Directory.Name); int nota = termos.Sum(t => n.Contains(t) ? 3 : d.Contains(t) ? 1 : 0); if (termos.Count == 0 || termos.All(t => n.Contains(t) || d.Contains(t))) l.Add(new KeyValuePair<FileInfo, int>(x, nota)); }, () => r.ElapsedMilliseconds > 6000 || vistos > 150000);
+        return l.OrderByDescending(x => x.Value).ThenByDescending(x => x.Key.LastWriteTime).Select(x => x.Key).ToList();
+    }
     static IEnumerable<string> Raizes()
     {
         string t = Environment.GetEnvironmentVariable("IRIS_PASTA_TESTE"); if (t != null) { yield return t; yield break; }

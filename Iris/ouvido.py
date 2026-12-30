@@ -42,6 +42,25 @@ def ouve(m, a, nomes, feixe):
     return t, min(x.avg_logprob for x in s)
 
 
+# Com música ou vídeo tocando: ele chamou "Íris"? Só responde depois da pausa (ou de 2,2 s de fala). Com a dica do nome ele acerta, mas às vezes
+# inventa o nome em cima de música; por isso ouve de novo sem a dica, e o C# (NomeComSom.Chamou) só aceita quando as duas contam a mesma história.
+CHAMADAS = "Íris, abre o YouTube. Ei Íris, que horas são? Oi, Íris."
+
+
+def chamada(m, a, visto):
+    v = get_speech_timestamps(a, VadOptions(min_silence_duration_ms=200, speech_pad_ms=60, min_speech_duration_ms=160))
+    if not v: return {"fala": False}
+    r = {"fala": True, "inicio": v[0]["start"] / TAXA, "fim": v[-1]["end"] / TAXA}
+    if r["fim"] < visto + .15 or len(a) / TAXA - r["fim"] < .22 and r["fim"] - r["inicio"] < 2.2: return r  # nada de novo desde a última vez, ou ainda falando
+    b = a[max(0, v[0]["start"] - 3200):v[-1]["end"] + 3200]; n = float(np.quantile(np.abs(b), .98))
+    if 0 < n < .05: b = np.clip(b * min(8, .1 / n), -1, 1)
+    def le(dica):
+        s = list(m.transcribe(b, language="pt", beam_size=2, temperature=0.0, vad_filter=False, condition_on_previous_text=False, without_timestamps=True, max_new_tokens=40, initial_prompt=dica)[0])
+        return "" if any(dica and x.avg_logprob < -1.0 or x.compression_ratio > 2.4 for x in s) else "".join(x.text for x in s).strip()
+    r["texto"] = le(CHAMADAS); r["sem"] = le(None) if "ris" in r["texto"].lower() or "ísis" in r["texto"].lower() else ""
+    return r
+
+
 # Fala de um vídeo, em qualquer idioma (tradução ao vivo). "sei" é o idioma visto até agora; só troca com bastante certeza,
 # para um pedaço curto não virar "galês". Devolve o texto no idioma original e qual é ele.
 SOBRAS = ("thank you.", "thanks for watching", "thank you for watching", "subscribe", "you", "bye.", "gracias por ver el video", "ご視聴ありがとうございました", "продолжение следует...")
@@ -90,6 +109,8 @@ for linha in sys.stdin.buffer:
             r = {"fala": bool(v), "fim": v[-1]["end"] / TAXA if v else 0.0}
             if v and p.get("parcial") and len(a) / TAXA - r["fim"] < .22:
                 r["texto"], r["certeza"] = ouve(modelo, a, p.get("nomes"), 1)
+        elif p["op"] == "nome":
+            r = chamada(modelo, a, float(p.get("nomes") or -1))
         elif p["op"] == "legenda":
             t, l, z = legenda(modelo, a, p.get("nomes"), p.get("parcial")); r = {"texto": t, "lingua": l, "certeza": z}
         else:

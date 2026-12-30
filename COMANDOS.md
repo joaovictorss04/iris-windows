@@ -2,6 +2,8 @@
 
 Para chamar a Íris, diga **"Íris"**, espere ela abrir o ouvido e faça o pedido. Também dá para apertar **Ctrl+Alt+G** ou escrever no painel dela.
 
+**Com música ou vídeo tocando** também funciona: ela tira do microfone o som que sai do próprio computador e fica só com a sua voz. Quando uma música começa, ela leva uns 3 segundos para se acostumar. Som de TV, de celular ou de outra pessoa ela não consegue tirar.
+
 Não precisa decorar as frases. Ela entende pelo sentido: "abre o zap", "abre o WhatsApp" e "quero mandar mensagem no WhatsApp" levam ao mesmo lugar. Quando ela não reconhece a frase, pergunta para a IA dela, que roda no seu PC. Essas frases ficam anotadas em `%USERPROFILE%\Iris\frases-novas.txt`, para virarem habilidades depois.
 
 Ela pede confirmação para ações como desligar, apagar, desinstalar, esvaziar a lixeira e fechar tudo. Também confirma antes de salvar ou apagar um atalho de voz.
@@ -84,7 +86,7 @@ Enquanto você fala “abra o You…”, a Íris pode preparar o YouTube. Se ter
 | Pular o anúncio | "pula o anúncio", "pula essa propaganda", "skip" | aperta o "Pular" do YouTube; se o anúncio ainda está contando, espera uns segundos o botão aparecer |
 | Pausar ou continuar o vídeo | "pausa", "pausa o vídeo", "dá play no vídeo", "despausa", "continua o vídeo" | vale para o YouTube e para o Spotify, para o que estiver tocando |
 | Mexer no vídeo do YouTube | "volta 10 segundos", "volta um pouquinho", "adianta um minuto", "coloca em tela cheia", "sai da tela cheia", "volta pro começo do vídeo", "velocidade 1.5", "deixa o vídeo mais devagar", "volta a velocidade normal" | com o YouTube na frente. Anda de 5 em 5 segundos; velocidade de 0,25 a 2 |
-| Pesquisar no Google | "pesquisa receita de bolo de cenoura", "procura o horário do jogo" | qualquer assunto, sempre no Chrome |
+| Pesquisar no Google | "pesquisa receita de bolo de cenoura", "procura o horário do jogo" | assunto curto: abre o Google no Chrome. Pedido comprido ou com detalhes, ela procura de verdade: veja [Procurar com filtros](#procurar-com-filtros-28122026) |
 | Abrir um site | "abre o YouTube", "abre o Gmail", "entra no GitHub", "abre o g1" | 184 sites conhecidos (lista na seção 9) ou qualquer endereço: "abre wikiart.org". Sempre no Chrome |
 | Vídeos recomendados | "me indica uns vídeos", "o que eu posso assistir", "recomenda dois vídeos" | de 1 a 6 vídeos novos dos canais que você mais assiste (sem dizer quantos, mostra 6, em duas linhas). Na primeira vez, ela pede permissão para ver o histórico |
 | Ensinar do que você gosta | "não quero mais vídeos do canal tal", "bloqueia o canal X", "gosto do canal Toda Matéria", "quero mais vídeos do Manual do Mundo" | ou clique com o botão direito num vídeo do painel. Os favoritos entram primeiro; os bloqueados somem |
@@ -120,7 +122,7 @@ Enquanto você fala “abra o You…”, a Íris pode preparar o YouTube. Se ter
 | Abrir uma pasta | "abre os downloads", "abre os documentos", "abre as imagens", "abre os arquivos" | |
 | Abrir um projeto | "abre o projeto Estok" | os projetos cadastrados na configuração dela |
 | Desinstalar | "desinstala o Blender" | pergunta antes |
-| Barrinha de apps | "coloca o Spotify na barrinha", "tira a calculadora da barrinha" | qualquer programa |
+| Barrinha de apps | "coloca o Spotify na barrinha", "tira a calculadora da barrinha" | qualquer programa. Vem desligada: para usar, ponha `"ComBarrinha": true` no `iris-config.json`, com a Íris fechada |
 | Mostrar a barra da Íris | Use **Ctrl+Alt+B**, clique com o botão direito nos olhos e escolha **Mostrar barra da Íris** ou pare o mouse no centro, cerca de um dedo acima da borda inferior. | A borda é reservada à barra do Windows. Com a barra do Windows aberta, só o atalho ou o menu dos olhos exibe a Íris por cima dela por alguns segundos. O menu Iniciar sempre tem prioridade. |
 
 ## 4. Música e som
@@ -265,7 +267,7 @@ O conteúdo dos e-mails não fica guardado na memória da Íris e só vai para a
 | Documento do Word | "cria um documento no Word sobre a história do Brasil", "escreve uma carta no Word pedindo férias", "faz um currículo no Word", "cria um documento falando sobre inteligência artificial" | a IA escreve com título e seções, em português e na margem ABNT. Sem a IA, deixa as partes certas para você preencher (carta, currículo, relatório, ata). Salva em Documentos\Íris e abre no Word. Precisa falar "Word" ou "documento": "escreve um texto…" continua digitando onde está o cursor |
 | Contas | "quanto é 15 vezes 32", "quanto é 20% de 350", "calcula 1.250,50 mais 349,50", "quanto é a raiz de 144", "quanto é 3 mais 4 vezes 2" | conta exata, sem a IA: "20% de 350 = 70" |
 | Horário de loja | "que horas abre o mercado?", "até que horas a farmácia fica aberta", "o Assaí abre que horas no domingo?" | abre a pesquisa do Google em vez de chutar um horário |
-| Coisas que mudam | "quantos anos tem o Lula", "quanto custa um iPhone", "qual o placar do jogo do Palmeiras" | também abre a pesquisa. A IA dela foi orientada a nunca inventar horário, preço, placar ou notícia |
+| Coisas que mudam | "quantos anos tem o Lula", "quanto custa um iPhone", "qual o placar do jogo do Palmeiras" | ela pesquisa, lê e responde. O que muda a cada minuto, como o placar, abre no Google. A IA dela foi orientada a nunca inventar horário, preço, placar ou notícia |
 
 Ela também fica quieta quando você fala **dela** e não **com ela**: "tô testando a Íris", "a Íris tá ficando boa", "faz uns testes dentro da Íris". Também fica quieta quando a mesma fala chega repetida ("O que a gente fez? O que a gente fez?"), o que costuma ser som de fundo. E entende o nome no fim: "abre o YouTube, Íris".
 
@@ -555,3 +557,46 @@ São telas da Íris: não pedem senha. Para trancar o computador de verdade, dig
 - “qual celular até 2 mil vale mais a pena?”, “me ajuda a escolher um monitor para editar vídeo”, “descobre quando sai o próximo GTA”.
 - Ela pesquisa, lê algumas páginas, compara, diz qual escolheria e por quê, e mostra as fontes. Leva uns 10 segundos. Confira antes de comprar.
 - “joga no Google …” continua só abrindo a página do Google.
+
+## Procurar com filtros (28/12/2026)
+
+Fale do seu jeito, com todos os detalhes. Ela separa o que é o assunto e o que é filtro, abre a busca do próprio site **já filtrada**, lê os títulos que apareceram e conta os primeiros.
+
+| Para | Diga |
+|---|---|
+| Vagas | "procura vagas no LinkedIn de inteligência artificial postadas há menos de 30 horas", "vagas de analista de dados remotas em São Paulo dessa semana", "vagas de estágio em Marketing em Belo Horizonte" |
+| Produtos | "procura um notebook gamer no Mercado Livre até 4 mil reais", "uma cadeira na Amazon entre 500 e 900 reais", "acha um iPhone 15 usado na OLX em Curitiba" |
+| Notícias, vídeos e projetos | "busca notícias sobre a Selic das últimas 24 horas", "vídeos de machine learning dessa semana com mais de 20 minutos no YouTube", "projetos de assistente de voz em Python no GitHub com mais de 500 estrelas" |
+| Viagem | "procura voos de São Paulo para Lisboa em março", "procura hotel em Gramado para o Carnaval" |
+| Afinar a mesma busca | "só as remotas", "agora em Curitiba", "das últimas 24 horas", "até 3 mil", "e no Indeed?", "e de ciência de dados?" |
+| Abrir | "abre a segunda", "pega a vaga 2", "abre a da Raízen" (pelo nome da empresa), "abre as três primeiras", "as outras" |
+
+- **Vagas sem dizer o site:** LinkedIn. **Sem dizer o lugar:** Brasil.
+- **Sites com filtro próprio:** LinkedIn, Indeed, Gupy, Mercado Livre, Amazon, OLX, Shopee, YouTube, GitHub, Google Acadêmico, Reddit, X, Udemy e Google. Em Catho, InfoJobs, Webmotors, Zap Imóveis, QuintoAndar, KaBuM e Magalu, ela procura dentro do site pelo Google.
+- **Quando o site não deixa filtrar** (a OLX não filtra por data, o Indeed só conta por dias), ela avisa em vez de fingir.
+- **Sem site certo** ("acha uma receita de bolo de cenoura sem glúten que fique pronta em menos de uma hora"): ela lê as páginas e responde com os links.
+- Para o site vão só as palavras da busca. Ela nunca se candidata, compra nem manda mensagem.
+
+## O que aparece no vídeo de lançamento (28/12/2026)
+
+| Para | Diga | O que ela faz |
+|---|---|---|
+| Arrumar a base e montar o painel | "arruma a base de vendas e monta o painel no Power BI", "arruma essa planilha" | acha a planilha, conserta datas, números, nomes e linhas repetidas numa **cópia** "(arrumada)", monta o painel em `Documentos\Íris\Painéis` e confere o total. Sem o Power BI no PC, o painel sai numa página |
+| Pesquisar a fundo | "pesquisa a fundo: por que o café ficou tão caro?" (junte "sem abrir as páginas" se não quiser vê-las) | procura, lê, vai atrás do que faltou, abre até 4 páginas e responde com a conclusão primeiro |
+| Fazer um programa | "faz um programa em Python que avisa o que vai acabar no estoque" | escreve, testa, conserta o próprio erro e salva em `Documentos\Íris\Programas`. Precisa do Python. "Roda o programa" usa de novo. Programa que mexe em arquivos, internet ou outros programas ela recusa |
+| Ouvir algo do seu gosto | "toca algo que eu gosto" | escolhe pelo que você ouve e diz por quê |
+| Vídeos de dois assuntos | "me recomenda 6 vídeos de clima e inteligência artificial" | dois de cada, e dois que cruzam |
+| Um vídeo qualquer | "coloca um vídeo pra mim no YouTube" | escolhe pelo seu gosto e abre |
+| Tradução ao vivo | "traduz esse vídeo" | diz de que idioma está traduzindo e avisa se ele mudar |
+| Pensar numa decisão | "tô pensando em mudar o preço do meu curso de 200 pra 250" … "será que perco muito aluno?" … "e se eu fizer isso só pros novos?" | junta tudo, mostra o que entendeu e pesquisa a ideia inteira. O fio vale por 10 minutos |
+| Várias coisas ao mesmo tempo | peça uma coisa demorada e, sem esperar, peça outra | um cartão no canto mostra cada uma. "O que você está fazendo?", "para a pesquisa", "mostra o painel" |
+| Temperatura do mundo | "compara a temperatura do mundo em 1975 e hoje" → "e projeta os próximos 10 anos" | baixa medições públicas, monta o relatório e testa a projeção contra o passado |
+| Outras IAs | "pergunta pro ChatGPT …", "o que o Claude acha de …", "pergunta isso pro Gemini", "pergunta pra todas as IAs …" | abre o site com a sua pergunta. Vai só o que você pediu para perguntar |
+| Ver por dentro | "mostra o seu cérebro" | uma constelação com as partes dela e o caminho dos seus últimos pedidos |
+
+### Ela aprende com o uso
+- O que ela precisou pensar para fazer, na segunda vez igual ela aprende e passa a fazer direto. De dois pedidos parecidos, ela cria um jeito que serve para qualquer nome.
+- **Errou?** "Não era isso", logo depois, e ela desaprende.
+- **Ver e apagar:** "o que você aprendeu sozinha?", "esquece o que você aprendeu sozinha".
+- **Se adiantar (começa desligado):** "pode se adiantar". Ela oferece o que você costuma pedir naquela hora e deixa arrumada uma cópia da base que mudou. Só oferece. Para desligar: "para de se adiantar".
+- Mensagem, e-mail, apagar, fechar, escrever e clicar nunca viram atalho sozinhos. Tudo fica em `aprendido.json`, só no seu computador.

@@ -213,12 +213,40 @@ public static class Youtube
     // "me recomende 5 vídeos", "uns dez vídeos legais", "quero ver 8 sugestões de vídeo". Sem número: 6.
     // “procura 4 vídeos pra eu assistir”, sem dizer de quê: é recomendação, não uma busca com essas palavras.
     public static bool PedeLista(string f) { return Regex.IsMatch(f, @"^(?:(?:iris|por favor|agora|entao|pode|voce pode) )*(?:pesquis\w+|procur\w+|busc\w+|ach[ae]|encontr[ae])(?: (?:ai|pra mim|para mim))* (?:(?:\d{1,2}|uns|alguns|um|dois|tres|quatro|cinco|seis|sete|oito|nove|dez) )?videos?(?: (?:novos?|bo[nm]s?|legais|legal|interessantes?))?(?:(?: que)?(?: (?:no|do) youtube)| (?:pra|para) (?:eu |mim )?(?:assistir|ver)| (?:pra|para) mim| agora| hoje)*$"); }
+    // “coloca um vídeo pra mim no YouTube”: sem dizer qual. Ela escolhe.
+    public static bool PedeUm(string f) { return Regex.IsMatch(f, @"^(?:(?:iris|por favor|agora|entao|pode|voce pode|e|ai|me) )*(?:coloc[ae]|coloque|bot[ae]|poe|toc[ae]|toque|roda|pass[ae]|escolh[ae]|abr[ae])(?: (?:ai|pra mim|para mim))* (?:um|algum|qualquer|um outro|outro) video(?: (?:qualquer|legal|bom|bacana|interessante|novo|ai))?(?:(?: (?:que eu (?:goste|curta|va gostar)|do meu gosto))|(?: (?:no|do) youtube)| (?:pra|para) (?:eu |mim )?(?:assistir|ver)| (?:pra|para) mim| ai| agora)*$"); }
     public static int Quantos(string f)
     {
         var m = Regex.Match(f, @"\b(?<n>\d{1,2}|um|uma|dois|duas|" + string.Join("|", Numerais.Skip(2)) + @")(?: [\p{L}]+){0,2}? (?:videos?|sugest\w*|opc\w*|recomendac\w*)\b"); if (!m.Success) return 6; string q = m.Groups["n"].Value; int n;
         if (!int.TryParse(q, out n)) n = q == "uma" ? 1 : q == "duas" ? 2 : Array.IndexOf(Numerais, q) + 1; return Math.Max(1, Math.Min(Maximo, n));
     }
     public static List<Video> Recomenda(int n) { return Recomenda(n, null); }
+    // ---------- dois assuntos (28/12/2026): “6 vídeos de clima e inteligência artificial” = dois de cada, e dois que cruzam ----------
+    public static string Frase = ""; // o que ela diz da última lista: “Dois de cada, e dois que cruzam.”
+    static readonly string[] Sinonimos = { "inteligencia artificial|chatgpt|machine learning|aprendizado de maquina|robo|deepmind|openai", "clima|climatic|aquecimento global|temperatura|meteorolog|el nino", "futebol|gol|campeonato|brasileirao|copa", "dinheiro|financ|investi|economia|renda", "programacao|programar|programador|codigo|python|javascript", "carro|automov|automotiv", "comida|receita|culinari|cozinha", "exercicio|treino|academia|musculacao" };
+    // Os dois assuntos do pedido; null = é um assunto só. Quem confirma é o próprio YouTube: “Tom e Jerry” aparece colado nos títulos, “clima e inteligência artificial” não.
+    public static string[] Dois(string assunto)
+    {
+        string a = Regex.Replace(assunto ?? "", @"\[\w+\]", "").Trim(); a = Regex.Replace(a, @"^(?:sobre|de) ", "", RegexOptions.IgnoreCase); var p = Regex.Split(a, @"\s+e\s+(?:sobre\s+|de\s+|também\s+(?:de|sobre)\s+)?|\s*,\s*", RegexOptions.IgnoreCase).Select(x => x.Trim()).Where(x => x != "").ToArray(); return p.Length == 2 && p.All(x => x.Length >= 2 && x.Split(' ').Length <= 4) ? p : null;
+    }
+    static bool Fala(string titulo, string assunto)
+    {
+        string t = " " + Regex.Replace(Cerebro.Limpa(titulo), @"[^a-z0-9]+", " ") + " ", s = Cerebro.Limpa(assunto); if (Regex.IsMatch(s, "^(?:ia|ias|ai)$")) s = "inteligencia artificial"; var g = Sinonimos.FirstOrDefault(x => x.Split('|').Any(y => (" " + s + " ").Contains(" " + y))); if (g != null && (g.Split('|').Any(y => y.Length > 4 ? t.Contains(" " + y) : t.Contains(" " + y + " ") || t.Contains(" " + y + "s ")) || g.StartsWith("inteligencia") && Regex.IsMatch(titulo, @"\b(?:IAs?|AI)\b"))) return true; /* só maiúsculo: “ia” e “aí” também são palavras comuns */ var w = s.Split(' ').Where(x => x.Length > 2 && !Regex.IsMatch(x, "^(?:dos?|das?|que|com|para|sobre|por)$")).Select(Raiz).ToList(); return w.Count > 0 && w.All(x => t.Contains(" " + x)) || w.Count == 0 && t.Contains(" " + s + " ");
+    }
+    static readonly string[] Quantia = { "nenhum", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze" };
+    // Quantos de cada: um terço para cada lado e um terço que cruza; a sobra vai primeiro para os assuntos.
+    public static int[] Reparte(int n) { if (n == 1) return new[] { 0, 0, 1 }; if (n == 2) return new[] { 1, 1, 0 }; int k = n / 3, s = n % 3; return new[] { k + (s > 0 ? 1 : 0), k + (s > 1 ? 1 : 0), k }; }
+    // Junta as três partes e conta o que conseguiu. nx, ny, nc: quantos ele pediu de cada; se faltar de um lado, completa com os outros.
+    public static List<Video> Cruza(List<Video> bons, string x, string y, int n, out string frase)
+    {
+        foreach (var v in bons) { bool a = Fala(v.Titulo, x), b = Fala(v.Titulo, y); v.Motivo = a && b ? "Cruza os dois" : a ? Bonito(x) : b ? Bonito(y) : ""; } bons = bons.Where(v => v.Motivo != "").ToList(); // o que não fala de nenhum dos dois no título fica de fora: o YouTube mistura coisas
+        var q = Reparte(n); var gx = Varia(bons.Where(v => v.Motivo == Bonito(x)).ToList(), n, true); var gy = Varia(bons.Where(v => v.Motivo == Bonito(y)).ToList(), n, true); var gc = Varia(bons.Where(v => v.Motivo == "Cruza os dois").ToList(), n, true); int a1 = Math.Min(q[0], gx.Count), b1 = Math.Min(q[1], gy.Count), c1 = Math.Min(q[2], gc.Count);
+        while (a1 + b1 + c1 < n) { if (a1 < gx.Count && (a1 <= b1 || b1 >= gy.Count)) a1++; else if (b1 < gy.Count) b1++; else if (c1 < gc.Count) c1++; else break; } Func<int, string> z = k => Quantia[Math.Min(12, k)];
+        if (a1 + b1 + c1 == 0) frase = ""; else if (c1 == 0) frase = a1 == b1 ? char.ToUpper(z(a1)[0]) + z(a1).Substring(1) + " de cada. Não achei nenhum que cruzasse os dois." : Conta(a1, x) + " e " + Conta(b1, y).ToLower() + ". Não achei nenhum que cruzasse os dois."; else if (a1 == 0 && b1 == 0) frase = c1 == 1 ? "Este cruza os dois." : "Estes cruzam os dois."; else if (a1 == b1) frase = char.ToUpper(z(a1)[0]) + z(a1).Substring(1) + " de cada, e " + z(c1) + (c1 == 1 ? " que cruza." : " que cruzam."); else frase = Conta(a1, x) + ", " + Conta(b1, y).ToLower() + " e " + z(c1) + (c1 == 1 ? " que cruza." : " que cruzam.");
+        return gx.Take(a1).Concat(gy.Take(b1)).Concat(gc.Take(c1)).ToList();
+    }
+    static string Conta(int n, string assunto) { string q = Quantia[Math.Min(12, n)]; return char.ToUpper(q[0]) + q.Substring(1) + " de " + assunto; }
+    static string Bonito(string s) { return s.Length < 2 ? s : char.ToUpper(s[0]) + s.Substring(1); }
     public static List<Video> Recomenda(int n, string assunto)
     {
         int ateMin = 0, maisMin = 0; bool outros = false, soNovos = false; if (assunto != null) { foreach (Match mt in Regex.Matches(assunto, @"\[(ate|mais|outros|novo)(\d*)\]")) { string tg = mt.Groups[1].Value; if (tg == "ate") ateMin = int.Parse(mt.Groups[2].Value); else if (tg == "mais") maisMin = int.Parse(mt.Groups[2].Value); else if (tg == "outros") outros = true; else soNovos = true; } assunto = Regex.Replace(assunto, @"\[\w+\]", "").Trim(); } // tamanho e novidade vêm junto do assunto
@@ -233,7 +261,9 @@ public static class Youtube
         var lembro = memoria.GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First()); var todos = new Dictionary<string, Video>(); object trava = new object();
         Action<IEnumerable<Video>, double, string, int> junta = (l, pontos, motivo, origem) => { if (l == null) return; lock (trava) foreach (Video v in l) { Video a; if (todos.TryGetValue(v.Id, out a)) { a.Pontos += .7 + pontos * .25; if (a.Quando == DateTime.MinValue) a.Quando = v.Quando; if (a.Duracao == "") a.Duracao = v.Duracao; if (a.Vistas == 0) a.Vistas = v.Vistas; if (origem < a.Origem) { a.Origem = origem; a.Motivo = motivo; } continue; } v.Pontos = pontos; v.Motivo = motivo; v.Origem = origem; todos[v.Id] = v; } };
         var tarefas = new List<Action>();
-        if (assunto != null) { string q = assunto; tarefas.Add(() => junta(Tenta(() => Busca(q, true)), 3.2, "Novo sobre " + q, 1)); tarefas.Add(() => junta(Tenta(() => Busca(q, false)), 2.4, "Sobre " + q, 1)); }
+        Frase = ""; string[] dois = Dois(assunto); if (dois != null) { var colado = Tenta(() => Busca(assunto, false)) ?? new List<Video>(); string jx = Cerebro.Limpa(dois[0]), jy = Cerebro.Limpa(dois[1]); if (colado.Take(12).Count(v => Regex.IsMatch(Cerebro.Limpa(v.Titulo.Replace("&", " e ").Replace(" and ", " e ")), Regex.Escape(jx) + @"\s+e\s+" + Regex.Escape(jy))) >= 5) dois = null; else junta(colado, 2.4, "", 1); }
+        if (dois != null) foreach (string parte in new[] { dois[0], dois[1], dois[0] + " " + dois[1] }) { string q = parte; tarefas.Add(() => junta(Tenta(() => Busca(q, true)), 3.2, "", 1)); tarefas.Add(() => junta(Tenta(() => Busca(q, false)), 2.4, "", 1)); }
+        else if (assunto != null) { string q = assunto; tarefas.Add(() => junta(Tenta(() => Busca(q, true)), 3.2, "Novo sobre " + q, 1)); tarefas.Add(() => junta(Tenta(() => Busca(q, false)), 2.4, "Sobre " + q, 1)); }
         else
         {
             foreach (string f in favs.OrderBy(x => Guid.NewGuid()).Take(8)) { string id = f.Split('|')[0], nome = NomeFav(f); tarefas.Add(() => junta(Tenta(() => DoCanal(id)), 4, "Canal favorito", 0)); }
@@ -261,8 +291,8 @@ public static class Youtube
             if (v.Vistas > 0 && v.Origem != 0) v.Pontos += Math.Max(-1, Math.Min(1, (Math.Log10(v.Vistas) - 4) / 2)); if (m != null) v.Pontos -= Math.Min(4, .9 * m.Mostrei); // o que já apareceu e ele não quis abrir perde a vez
             bons.Add(v);
         }
-        var r = Varia(bons, n + 12, assunto != null); if (r.Count == 0) { Motivo = todos.Count == 0 ? "O YouTube não respondeu agora." : ateMin + maisMin > 0 ? "Não achei vídeos desse tamanho para você agora." : "Não achei vídeos novos para você."; return r; }
-        reserva = r.Skip(n).ToList(); r = r.Take(n).ToList(); PoeFotos(r); Ultimos = r; Feito = DateTime.Now; FeitoDe = assunto ?? ""; Gostos.Mostrei(r); return r;
+        string frase = ""; var r = dois != null ? Cruza(bons, dois[0], dois[1], n, out frase) : Varia(bons, n + 12, assunto != null); if (r.Count == 0) { Motivo = todos.Count == 0 ? "O YouTube não respondeu agora." : ateMin + maisMin > 0 ? "Não achei vídeos desse tamanho para você agora." : "Não achei vídeos novos para você."; return r; }
+        reserva = r.Skip(n).ToList(); r = r.Take(n).ToList(); PoeFotos(r); Ultimos = r; Feito = DateTime.Now; FeitoDe = assunto ?? ""; Frase = frase; Gostos.Mostrei(r); return r;
     }
     static void Soma(Dictionary<string, double> d, string k, double v) { double a; d.TryGetValue(k, out a); d[k] = a + v; }
     // Escolhe variando: o mesmo canal e a mesma origem perdem força a cada vez que entram.

@@ -82,7 +82,8 @@ Aperte **Ctrl+Alt+G**, clique na barrinha ou chame **"Íris"**.
 - "monta um plano para comprar uma casa de 300 mil com entrada de 60 mil guardando 2 mil por mês": as contas são fórmulas, então mudou um valor, tudo recalcula
 - "soma essa coluna", "cria um gráfico", "quem vendeu mais nessa planilha?" (com o Excel aberto)
 - "monta uma apresentação sobre energia solar", "escreve um relatório no Word sobre El Niño"
-- "faz uma pesquisa sobre energia solar"
+- "faz uma pesquisa sobre energia solar", "pesquisa a fundo: por que o café ficou tão caro?"
+- "arruma a base de vendas e monta o painel no Power BI"
 
 **Criação**
 
@@ -92,7 +93,10 @@ Aperte **Ctrl+Alt+G**, clique na barrinha ou chame **"Íris"**.
 **Dia a dia**
 
 - "mostra minhas janelas abertas", "clica no terceiro vídeo"
-- "toca um lo-fi" (com o Spotify instalado)
+- "pesquisa no LinkedIn vagas de inteligência artificial das últimas 30 horas", depois "só as remotas" e "abre a segunda": ela usa o filtro do próprio site e lê a lista
+- "qual a máxima hoje?", "e a mínima?"
+- "seleciona a opção A": escolhe numa pergunta aberta na tela
+- "toca um lo-fi" (com o Spotify instalado), e ela ouve você mesmo com música tocando
 - "me lembra daqui a dez minutos de beber água"
 - "quando eu disser cinema, abre o YouTube", e ela aprende
 
@@ -119,7 +123,10 @@ O áudio, a memória das conversas e a IA ficam no seu computador. Alguns pedido
 | Para | Serviço | O que vai |
 |---|---|---|
 | Clima e nome da cidade | Open-Meteo, BigDataCloud | sua posição, arredondada |
-| Pesquisa e vídeos | Google, DuckDuckGo, YouTube | o que você pediu |
+| Pesquisa e vídeos | Google, DuckDuckGo, YouTube e as páginas que ela lê para responder | o que você pediu |
+| Vagas, produtos e outras buscas com filtro | o site que você citou: LinkedIn, Indeed, Gupy, Mercado Livre, Amazon, OLX, Shopee, GitHub, Reddit e outros | só as palavras da busca e os filtros |
+| Perguntar para outra IA, **só se você pedir** | ChatGPT, Claude, Gemini, Copilot, Perplexity | a pergunta que você mandou fazer |
+| Temperatura do mundo | Copernicus, ECMWF, Met Office | só a consulta |
 | Letra e dados de música | LRCLIB, Deezer | nome da música e do artista |
 | Câmbio e teste de internet | Frankfurter, Cloudflare | só a consulta |
 | E-mail, se você conectar | o seu provedor | a senha de app fica trancada pelo Windows no seu PC |
@@ -143,7 +150,7 @@ Na primeira vez, o Windows pode perguntar se ela pode ver a sua localização: �
 
 | Em números | |
 |---|---|
-| Código | 18.393 linhas de C# e WPF, em 96 módulos e 1.813 funções |
+| Código | 20.813 linhas de C# e WPF, em 112 módulos e mais de 1.800 funções |
 | Habilidades | 416, com mais de 900 jeitos de pedir |
 | Ferramentas que a IA pode chamar | 47 |
 | IA local | Qwen3-VL, 8 bilhões de parâmetros |

@@ -23,6 +23,23 @@ public static class Escritorio
             else { var sb = new StringBuilder(); dynamic p = a.ActivePresentation; int n = (int)p.Slides.Count, at = Atual(a); sb.AppendLine("Apresentação com " + n + " slides. Slide na tela: " + at); for (int i = 1; i <= n; i++) { sb.AppendLine("Slide " + i + ":"); foreach (dynamic s in p.Slides[i].Shapes) try { if ((int)s.HasTextFrame != 0) sb.AppendLine((string)s.TextFrame.TextRange.Text); } catch (Exception) { } } r = sb.ToString(); }
         }); } catch (Exception) { return null; } return r;
     }
+    // O arquivo da planilha que está aberta. Se ela tem mudança sem salvar (ou mora na nuvem), devolve uma cópia de agora, na pasta temporária: a dele fica como está.
+    public static string PlanilhaAberta()
+    {
+        string r = null; try { Vida.NaSta(() =>
+        {
+            dynamic a = App("excel"), w = a.ActiveWorkbook; if (w == null) return; string cheio = (string)w.FullName, nome = (string)w.Name; if ((bool)w.Saved && File.Exists(cheio)) { r = cheio; return; }
+            string d = Path.Combine(Path.GetTempPath(), "iris-planilha"); Directory.CreateDirectory(d); if (Path.GetExtension(nome) == "") nome += ".xlsx"; string c = Path.Combine(d, nome); if (File.Exists(c)) File.Delete(c); w.SaveCopyAs(c); r = c;
+        }); } catch (Exception) { return null; } return r != null && File.Exists(r) ? r : null;
+    }
+    // .xls de antigamente: o próprio Excel converte uma cópia. null = não tem Excel aqui.
+    public static string DoExcelAntigo(string arquivo)
+    {
+        string r = null; try { Vida.NaSta(() =>
+        {
+            var t = Type.GetTypeFromProgID("Excel.Application"); if (t == null) return; dynamic a = Activator.CreateInstance(t); try { a.DisplayAlerts = false; dynamic w = a.Workbooks.Open(arquivo, 0, true); string c = Path.Combine(Path.GetTempPath(), Path.GetFileNameWithoutExtension(arquivo) + ".xlsx"); if (File.Exists(c)) File.Delete(c); w.SaveAs(c, 51); w.Close(false); r = c; } finally { a.Quit(); Marshal.FinalReleaseComObject(a); }
+        }); } catch (Exception) { return null; } return r;
+    }
     static int Atual(dynamic a) { try { return (int)a.SlideShowWindows[1].View.CurrentShowPosition; } catch (Exception) { } try { return (int)a.ActiveWindow.View.Slide.SlideIndex; } catch (Exception) { return 1; } }
 
     public static string Faz(string id, string q, string x)

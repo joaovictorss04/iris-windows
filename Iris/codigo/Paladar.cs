@@ -71,6 +71,7 @@ public static partial class Gostos
     // ---------- por que esta ----------
     static string porque = ""; static DateTime porqueQuando; static readonly HashSet<string> comecou = new HashSet<string>();
     static void Explica(string nome) { bool dito = Lista(Musica, true).Any(x => Cerebro.Limpa(x.Nome) == Cerebro.Limpa(nome)); porqueQuando = DateTime.Now; string n = EhEstilo(nome) ? nome.ToLower() : nome; porque = dito ? "você me disse que gosta de " + n : "você tem ouvido " + n + " nas últimas semanas"; }
+    public static string Motivo() { return porque == "" || (DateTime.Now - porqueQuando).TotalMinutes > 2 ? "" : " Escolhi porque " + porque + "."; } // vai junto com o nome da música
     static string PorQue() { return porque == "" || (DateTime.Now - porqueQuando).TotalHours > 3 ? "Essa eu não escolhi pelo seu gosto. Se não combina com você, diga “essa música não é meu estilo”." : "Escolhi porque " + porque + ". Se mudou, me diga, por exemplo, “não escuto mais isso”."; }
 
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);

@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-public class Varios : Acao { public List<Acao> Lista = new List<Acao>(); public List<string> Textos = new List<string>(); }
+public class Varios : Acao { public List<Acao> Lista = new List<Acao>(); public List<string> Textos = new List<string>(); public bool Juntos; } // Juntos: pedidos demorados, todos ao mesmo tempo (Equipe.cs)
 
 public static class Comando
 {
@@ -170,7 +170,7 @@ public static class Comando
         for (int i = 2; i < partes.Count; i += 2)
         {
             string p = Limpo(partes[i]), novo = null; Acao a = null;
-            if (feita != null && Regex.IsMatch(p, "^(pesquis|procur|busc)", I)) { string junto = atual + " e " + p; Acao bus = Antecipacao.Ajusta(Ouvido.Algarismos(junto)); if (bus != null && (bus.Tipo == "youtube-busca" || bus.Tipo == "pesquisar")) { atual = junto; feita = bus; continue; } } // "abre o YouTube e pesquisa X" é uma busca só
+            if (feita != null && Regex.IsMatch(p, "^(pesquis|procur|busc)", I)) { string junto = atual + " e " + p; Acao bus = Garimpo.Entende(junto, new Acao { Tipo = "pesquisar" }) ?? Antecipacao.Ajusta(Ouvido.Algarismos(junto)); if (bus != null && (bus.Tipo == "youtube-busca" || bus.Tipo == "pesquisar" || bus.Tipo == "garimpo")) { atual = junto; feita = bus; continue; } } // "abre o YouTube e pesquisa X" é uma busca só
             if (feita != null && p != "")
             {
                 if (Regex.IsMatch(p, "^" + Imp + @"\b", I)) { novo = p; a = Um(novo, feita); }

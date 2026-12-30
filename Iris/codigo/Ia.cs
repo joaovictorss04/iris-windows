@@ -50,6 +50,8 @@ public static class Ia
         F("controlar_video", "Mexe no vídeo do YouTube que está aberto na frente", "acao", "string", "Uma destas: avanca, volta, velocidade, tela-cheia, sai-tela-cheia, comeco, legenda-liga, legenda-desliga, curtir, inscrever", "numero", "integer", "Segundos para avanca/volta; velocidade vezes 100 (150 = 1,5x); 0 nas outras"),
         F("criar_planilha", "Cria uma planilha nova do Excel e abre. Serve também para planos de dinheiro com as contas certas: comprar casa ou carro, juntar dinheiro, quitar dívida", "assunto", "string", "Do que é a planilha, por exemplo: gastos do mês, estoque da loja, notas da escola"),
         F("criar_apresentacao", "Cria uma apresentação nova do PowerPoint, com os slides prontos, e abre", "assunto", "string", "O tema e, se a pessoa disse, quantos slides, por exemplo: plantas com 8 slides"),
+        F("arrumar_planilha", "Arruma os dados de uma planilha que a pessoa já tem (datas, nomes repetidos, valores faltando) numa cópia e confere o total. Pode montar o painel no Power BI", "nome", "string", "Um pedaço do nome do arquivo, por exemplo: vendas; ou: aberta (a que está no Excel)", "painel", "boolean", "true se quer painel, gráficos ou Power BI"),
+        F("escrever_programa", "Escreve um programa em Python, testa e conserta até funcionar", "objetivo", "string", "O que o programa faz, com todos os detalhes que a pessoa deu"),
         F("criar_documento", "Escreve um documento novo do Word (texto, carta, relatório, currículo) e abre", "assunto", "string", "O que escrever, por exemplo: carta pedindo férias ao meu chefe, resumo sobre a Revolução Francesa"),
         F("calcular", "Faz uma conta com exatidão", "conta", "string", "A conta, por exemplo: 15 vezes 32, 20% de 350, raiz de 81"),
         F("buscar_no_spotify", "Toca no Spotify o que a pessoa pediu: cantor, banda, música, álbum, estilo ou clima. Escolhe sozinha o resultado certo", "busca", "string", "Só o que tocar, com o cantor quando ela disser. Exemplos: Bob Marley; Dernière danse da Indila; reggae; rock anos 80; música calma"),
@@ -62,6 +64,7 @@ public static class Ia
         F("agendar", "Guarda algo com data ou hora e avisa quando chegar", "texto", "string", "O que lembrar", "quando", "string", "Em português, por exemplo: segunda-feira às 15:00, até dia 22 meia-noite, daqui a 10 minutos"),
         F("registrar_agua", "Soma água bebida hoje", "ml", "integer", "Mililitros"),
         F("investigar", "Pesquisa na internet, lê várias páginas, compara e devolve a resposta com as fontes. Use para o que muda ou você não sabe com certeza (preço, notícia, lançamento, horário, resultado, versão, produto) e para aconselhar a melhor opção", "pergunta", "string", "A pergunta completa, com todos os detalhes e limites que a pessoa deu na conversa"),
+        F("procurar_no_site", "Procura coisas num site e já filtra: vagas de emprego (linkedin, indeed, gupy), produtos (mercado livre, amazon, olx, shopee), notícias, projetos (github), artigos (google acadêmico), posts (reddit). Passe só as palavras do assunto, nunca a frase inteira da pessoa", "site", "string", "O site; vazio se a pessoa não disse", "tipo", "string", "vagas, produto, noticias ou outro", "assunto", "string", "Só o assunto, em poucas palavras, por exemplo: inteligência artificial", "lugar", "string", "Cidade, estado ou país; vazio se não disse", "horas", "integer", "Publicado há no máximo quantas horas (1 dia = 24, 1 semana = 168); 0 se não disse", "preco_max", "integer", "Preço máximo em reais; 0 se não disse", "filtros", "string", "O resto que ela pediu, por exemplo: remotas, mais baratos, a partir de 500 reais; ou vazio"),
         F("pesquisar", "Só abre a página do Google na tela, quando a pessoa quer ver a página de resultados", "busca", "string", "O que pesquisar"),
         F("recomendar_videos", "Mostra vídeos novos dos canais do YouTube que a pessoa assiste", "quantidade", "integer", "De 1 a 12; se a pessoa não disser, 6"),
         F("ver_tempo", "Diz o clima de agora na cidade da pessoa"),
@@ -113,11 +116,14 @@ public static class Ia
             case "anotar": return S(a, "texto") == "" ? null : new Acao { Tipo = "tarefa", Alvo = S(a, "texto") };
             case "registrar_agua": return new Acao { Tipo = "agua", Num = I(a, "ml", 10, 2000, 200) };
             case "investigar": return S(a, "pergunta") == "" ? null : new Acao { Tipo = "investiga", Alvo = S(a, "pergunta") };
-            case "pesquisar": return S(a, "busca") == "" ? null : new Acao { Tipo = "pesquisar", Alvo = S(a, "busca") };
+            case "procurar_no_site": return Garimpo.DaIa(S(a, "site"), S(a, "tipo"), S(a, "assunto"), S(a, "lugar"), I(a, "horas", 0, 87600, 0), 0, I(a, "preco_max", 0, 100000000, 0), S(a, "filtros"));
+            case "pesquisar": { if (S(a, "busca") == "") return null; r = new Acao { Tipo = "pesquisar", Alvo = S(a, "busca") }; return Garimpo.Entende("pesquisa " + r.Alvo, r) ?? r; }
             case "recomendar_videos": r = Cerebro.Entende("recomenda videos"); r.Num = I(a, "quantidade", 1, 12, 6); return r;
             case "controlar_video": { string va = Cerebro.Limpa(S(a, "acao")).Replace(' ', '-'); int vn = I(a, "numero", 0, 600, 0); if (va == "velocidade" && (vn < 25 || vn > 200)) return null; if ((va == "avanca" || va == "volta") && vn <= 0) vn = 10; return new[] { "avanca", "volta", "velocidade", "tela-cheia", "sai-tela-cheia", "comeco", "legenda-liga", "legenda-desliga", "curtir", "inscrever" }.Contains(va) ? new Acao { Tipo = "video", Alvo = va, Num = vn } : null; }
             case "criar_apresentacao": return new Acao { Tipo = "apresentacao", Alvo = S(a, "assunto") };
             case "criar_planilha": return new Acao { Tipo = "planilha", Alvo = S(a, "assunto") };
+            case "arrumar_planilha": { string an = Cerebro.Limpa(S(a, "nome")); return an == "" ? null : new Acao { Tipo = "base", Alvo = (System.Text.RegularExpressions.Regex.IsMatch(an, "^(?:aberta|essa|esta|atual)") ? "*" : an) + "|" + (S(a, "painel").ToLowerInvariant() == "true" ? "p" : "") }; }
+            case "escrever_programa": return S(a, "objetivo") == "" ? null : new Acao { Tipo = "programa", Alvo = S(a, "objetivo") };
             case "criar_documento": return new Acao { Tipo = "documento", Alvo = S(a, "assunto") };
             case "calcular": return Jeito.Conta("quanto é " + S(a, "conta"));
             case "ver_tempo": return new Acao { Tipo = "tempo" };
@@ -145,9 +151,10 @@ public static class Ia
     }
 
     // Uma pergunta só, sem ferramentas e sem mexer na conversa (resumo da pesquisa, script do Blender). Roda fora da tela.
+    static readonly System.Threading.SemaphoreSlim fila = new System.Threading.SemaphoreSlim(1); // os trabalhos da equipe usam a cabeça um de cada vez: assim o que ele pedir agora espera no máximo uma resposta, não quatro
     public static string Texto(string sistema, string pedido, int max)
     {
-        if (!Ligada()) return null; Motor.Ocupa(true);
+        if (!Ligada()) return null; var tr = Equipe.Meu; if (tr != null) { while (!fila.Wait(300)) if (tr.Parar) return null; } Motor.Ocupa(true);
         try
         {
             var msgs = new List<object> { D("role", "system", "content", sistema), D("role", "user", "content", pedido) };
@@ -157,7 +164,7 @@ public static class Ia
             return System.Text.RegularExpressions.Regex.Replace(Convert.ToString(msg["content"]), "<think>.*?</think>", "", System.Text.RegularExpressions.RegexOptions.Singleline).Trim();
         }
         catch (Exception) { return null; }
-        finally { Motor.Ocupa(false); }
+        finally { Motor.Ocupa(false); if (tr != null) fila.Release(); }
     }
     // Pedido resolvido pelas regras (sem a IA): entra no histórico para a IA entender o que vem depois.
     public static void Registra(string frase, string resposta)

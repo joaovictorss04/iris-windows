@@ -27,6 +27,7 @@ public class SomDoPc
     interface ICliente { [PreserveSig] int Inicia(int modo, int marcas, long buffer, long periodo, IntPtr formato, IntPtr sessao); [PreserveSig] int Tamanho(out uint n); [PreserveSig] int Atraso(out long t); [PreserveSig] int Ocupado(out uint n); [PreserveSig] int Aceita(int modo, IntPtr f, out IntPtr perto); [PreserveSig] int Formato(out IntPtr f); [PreserveSig] int Periodo(out long a, out long b); [PreserveSig] int Comeca(); [PreserveSig] int Para(); [PreserveSig] int Zera(); [PreserveSig] int Evento(IntPtr h); [PreserveSig] int Servico(ref Guid id, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
     [Guid("C8ADBD64-E71E-48a0-A4DE-185C395CD317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface ICaptura { [PreserveSig] int Pega(out IntPtr dados, out uint quadros, out uint marcas, out ulong pos, out ulong hora); [PreserveSig] int Solta(uint quadros); [PreserveSig] int Proximo(out uint quadros); }
+    public Action<float[], int, int, int, double> Cru; // como saiu do Windows (amostras, canais, quadros, taxa, hora em centenas de nanossegundos): é o que o TiraEco usa
     public Action<float[]> Chegou; public string Erro; volatile bool fim; Thread fio; double passo, onde; float ant;
     public void Abre() { fio = new Thread(Le) { IsBackground = true, Name = "som do pc" }; fio.Start(); }
     public void Fecha() { fim = true; }
@@ -41,8 +42,8 @@ public class SomDoPc
             while (!fim)
             {
                 uint n; int er = cap.Proximo(out n); if (er != 0) break; // trocou o fone, por exemplo: abre de novo na saída nova
-                if (n == 0) { if (ultimo.ElapsedMilliseconds > 200) { ultimo.Restart(); Chegou(new float[3200]); } Thread.Sleep(15); continue; } // nada tocando: o Windows não manda nada, então conta como silêncio
-                IntPtr d; uint q, m; ulong p1, p2; if (cap.Pega(out d, out q, out m, out p1, out p2) != 0) break; ultimo.Restart(); var mono = new float[q];
+                if (n == 0) { if (ultimo.ElapsedMilliseconds > 200) { ultimo.Restart(); if (Chegou != null) Chegou(new float[3200]); } Thread.Sleep(15); continue; } // nada tocando: o Windows não manda nada, então conta como silêncio
+                IntPtr d; uint q, m; ulong p1, p2; if (cap.Pega(out d, out q, out m, out p1, out p2) != 0) break; ultimo.Restart(); if (Cru != null) { var z = new float[q * canais]; if ((m & 2) == 0) { if (bits == 32) Marshal.Copy(d, z, 0, z.Length); else if (bits == 16) { var z2 = new short[z.Length]; Marshal.Copy(d, z2, 0, z2.Length); for (int i = 0; i < z.Length; i++) z[i] = z2[i] / 32768f; } } Cru(z, canais, (int)q, taxa, p2); } if (Chegou == null) { cap.Solta(q); continue; } var mono = new float[q];
                 if ((m & 2) == 0) { if (bits == 32) { var t = new float[q * canais]; Marshal.Copy(d, t, 0, t.Length); for (int i = 0; i < q; i++) { float s = 0; for (int k = 0; k < Math.Min(2, canais); k++) s += t[i * canais + k]; mono[i] = s / Math.Min(2, canais); } } else if (bits == 16) { var t = new short[q * canais]; Marshal.Copy(d, t, 0, t.Length); for (int i = 0; i < q; i++) { float s = 0; for (int k = 0; k < Math.Min(2, canais); k++) s += t[i * canais + k]; mono[i] = s / Math.Min(2, canais) / 32768f; } } }
                 cap.Solta(q); var r = Reduz(mono); if (r.Length > 0) Chegou(r);
             }
@@ -65,6 +66,7 @@ public static class Tradutor
     public static bool Ligada { get { return Fingido != null || som != null && !espiando || Cantada.Viva; } }
     public static Func<string, bool> Aviso; // mostra um recado curto dela
     static readonly Dictionary<string, string> Nomes = new Dictionary<string, string> { { "en", "inglês" }, { "es", "espanhol" }, { "fr", "francês" }, { "de", "alemão" }, { "it", "italiano" }, { "ja", "japonês" }, { "ko", "coreano" }, { "zh", "chinês" }, { "ru", "russo" }, { "ar", "árabe" }, { "hi", "hindi" }, { "nl", "holandês" }, { "tr", "turco" }, { "pl", "polonês" }, { "sv", "sueco" }, { "uk", "ucraniano" }, { "he", "hebraico" }, { "id", "indonésio" } };
+    public static string Do(string l) { return "Traduzindo " + (Nomes.ContainsKey(l ?? "") ? "do " + Nomes[l] : "de outro idioma") + "…"; }
     static string Nome(string l) { string n; return Nomes.TryGetValue(l ?? "", out n) ? n : "outro idioma"; }
 
     // ---------- pedidos ----------
@@ -191,7 +193,7 @@ public static class Tradutor
     // ---------- ouvir e traduzir ----------
     static void Trabalha(int meu)
     {
-        bool avisou = false; int erros = 0;
+        bool avisou = false; int erros = 0, trocas = 0; string dito = "";
         while (meu == vez)
         {
             tem.WaitOne(idioma != "" && !espiando ? 120 : 500); if (meu != vez) return; if (espiando && (DateTime.Now - comecou).TotalSeconds > 60) { Para(); return; } // um minuto e não deu para saber: deixa quieto
@@ -201,7 +203,8 @@ public static class Tradutor
                 if (l.Count == 0) { if (idioma != "" && !espiando) Adianta(meu, antes); continue; }
                 var w = Stopwatch.StartNew(); string ling, t = Ouve(l.SelectMany(a => a).ToArray(), idioma, out ling); if (meu != vez) return; if (t == "" || ling == "") continue; long to = w.ElapsedMilliseconds;
                 if (idioma == "") { if (ling == "pt") portugues++; else if (ling != "") outras += certeza > .9 && t.Split(' ').Length >= 5 ? 2 : 1; if (outras >= 2 && outras > portugues) idioma = ling; else if (portugues >= 2) { if (espiando) { Para(); return; } outras = portugues = 0; if (!avisou && Aviso != null) { avisou = true; Aviso("Isso já está em português. Se mudar de idioma, eu traduzo."); } continue; } }
-                if (ling == "pt") continue; if (idioma != "") idioma = ling; if (espiando) { if (idioma == "") continue; espiando = false; if (Aviso != null) Aviso((musicaAgora ? "Música em " : "Vídeo em ") + Nome(idioma) + (Embaixo ? ": pus a legenda" : ": vou traduzindo aqui") + ". Para tirar, diga “para de traduzir”."); }
+                if (ling == "pt") continue; if (idioma != "") idioma = ling; if (espiando) { if (idioma == "") continue; espiando = false; if (Aviso != null) Aviso((musicaAgora ? "Música em " : "Vídeo em ") + Nome(idioma) + (Embaixo ? ": pus a legenda" : ": vou traduzindo aqui") + ". Para tirar, diga “para de traduzir”."); dito = idioma; }
+                if (idioma != "" && idioma != dito && (dito == "" || ++trocas >= 2)) { dito = idioma; trocas = 0; if (Aviso != null) Aviso(Do(idioma)); } else if (idioma == dito) trocas = 0; // “Traduzindo do francês…”; se o vídeo muda de idioma, ela conta (dois pedaços seguidos, para não ser engano do ouvido)
                 string r = parteTexto != "" && Iguais(parteTexto, t) ? parteTrad : Traduz(t, antes); int adiantou = partes; Zera(); if (meu != vez) return; if (r == null) { if (++erros == 3) { if (Aviso != null) Aviso("Não consegui traduzir agora."); Para(); return; } continue; } erros = 0;
                 antes.Add(t); if (antes.Count > 3) antes.RemoveAt(0); Mostra(ComAnterior(r), 0, false); ultima = r; ultimaEm = DateTime.Now; Voz.Anota("traducao: ouvir " + to + " ms, traduzir " + (w.ElapsedMilliseconds - to) + " ms, adiantou " + adiantou);
             }

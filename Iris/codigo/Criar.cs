@@ -76,6 +76,7 @@ public static partial class Criar
     }
     static void Abre(string arquivo)
     {
+        var tr = Equipe.Meu; if (tr != null) { tr.Arquivo = arquivo; if (!Equipe.PodeAbrir(tr)) return; } // ele já está fazendo outra coisa: não abre por cima, fica no cartão
         if (Environment.GetEnvironmentVariable("IRIS_CRIAR_NAO_ABRE") == "1") return;
         try { Process.Start(new ProcessStartInfo(arquivo) { UseShellExecute = true }); } catch (Exception) { Process.Start("explorer.exe", "/select,\"" + arquivo + "\""); }
     }

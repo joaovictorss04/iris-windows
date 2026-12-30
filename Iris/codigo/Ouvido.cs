@@ -45,11 +45,11 @@ public static class Ouvido
         if (p != null) p(plano.Sugestao == null ? texto : texto + "  ·  " + plano.Sugestao + "?");
     }
     public static void LigaAntes() { if (teste != null || antes != null || !Motor.TemOuvido) return; var c = new Captura(null) { Limite = 8 }; if (c.Abre() == null) antes = c; }
-    public static bool TemAntes { get { return antes != null; } } // com o som de antes do nome guardado, o "Íris" aparece no texto
+    public static bool TemAntes { get { return antes != null || NomeComSom.Acordou; } } // com o som de antes do nome guardado, o "Íris" aparece no texto
     public static void DesligaAntes() { var c = antes; antes = null; if (c != null) c.Fecha(); }
     public static async Task<Ouvida> Escuta(double comAntes = 0)
     {
-        if (teste != null) return await Simula(); if (Motor.TemOuvido) { var a = antes; var w = await Whisper(null, comAntes > 0 && a != null ? a.Ultimos(Math.Min(8, comAntes)) : null); if (w != null) return w; preparo = null; }
+        if (teste != null) return await Simula(); if (Motor.TemOuvido) { var a = antes; var w = await Whisper(null, comAntes > 0 && NomeComSom.Acordou ? NomeComSom.Desde() : comAntes > 0 && a != null ? a.Ultimos(Math.Min(8, comAntes)) : null); if (w != null) return w; preparo = null; }
         string erro = await Prepara(); if (erro != null) return new Ouvida { Erro = erro };
         try
         {
@@ -75,13 +75,13 @@ public static class Ouvido
         public long ProntoMs, FimMs, TranscricaoMs, MaiorOlhaMs, TotalMs, SomOlhado, AntesMs;
         public int Olhadas, Revisoes;
         public double FalaFim, Ouviu, Pico;
-        public bool Preparada, Antecipada, Rapida;
+        public bool Preparada, Antecipada, Rapida, ComSom; // ComSom: o computador tocava alguma coisa enquanto ele falava
         public System.Diagnostics.Stopwatch Relogio = System.Diagnostics.Stopwatch.StartNew();
         public string Resumo()
         {
             return "pronto_ms=" + ProntoMs + " fim_da_fala_ms=" + (long)(FimMs + AntesMs - FalaFim * 1000) +
                 " transcricao_ms=" + TranscricaoMs + " ate_texto_ms=" + (long)(TotalMs + AntesMs - FalaFim * 1000) +
-                " revisoes=" + Revisoes + " preparada=" + Preparada + " parcial=" + Antecipada + " rapida=" + Rapida + " pico=" + Pico.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
+                " revisoes=" + Revisoes + " preparada=" + Preparada + " parcial=" + Antecipada + " rapida=" + Rapida + " pico=" + Pico.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + Microfone.Medida;
         }
     }
     public static Medida Ultima;
@@ -168,7 +168,7 @@ public static class Ouvido
                 }
                 if (final != null && (silencio >= espera || dura >= 24))
                 {
-                    md.FalaFim = fimAbs; md.Ouviu = dura; md.FimMs = md.Relogio.ElapsedMilliseconds;
+                    md.FalaFim = fimAbs; md.Ouviu = dura; md.ComSom = Microfone.ComSom; md.FimMs = md.Relogio.ElapsedMilliseconds;
                     md.Preparada = final.Entendeu && plano.Confirma(final.Texto) != null;
                     c.Fecha(); md.TotalMs = md.Relogio.ElapsedMilliseconds;
                     return final;

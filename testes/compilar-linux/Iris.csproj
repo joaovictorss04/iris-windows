@@ -11,12 +11,11 @@
     <NoWarn>CS0649;CS0169;CS0414;CS0168;CS0219</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /><PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.22621.3233" />
     <Reference Include="PresentationFramework" /><Reference Include="PresentationCore" /><Reference Include="WindowsBase" /><Reference Include="System.Xaml" />
     <Reference Include="UIAutomationTypes" /><Reference Include="UIAutomationClient" /><Reference Include="UIAutomationProvider" />
     <Reference Include="System.Windows.Forms" /><Reference Include="System.Drawing" /><Reference Include="System.Web.Extensions" /><Reference Include="Microsoft.CSharp" />
-    <Reference Include="System.Xml" /><Reference Include="System.Xml.Linq" /><Reference Include="System.Net.Http" />
+    <Reference Include="System.Xml" /><Reference Include="System.Speech" /><Reference Include="System.Security" /><Reference Include="System.Xml.Linq" /><Reference Include="System.Net.Http" />
     <Compile Include="../../Iris/codigo/*.cs" />
-    <Compile Include="WinRT.cs" />
   </ItemGroup>
 </Project>

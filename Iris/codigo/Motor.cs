@@ -114,7 +114,7 @@ public static class Motor
 // O som do microfone, guardado só na memória enquanto você fala. Nos testes, o som vem de um arquivo e o microfone não abre.
 public class Captura
 {
-    const int Taxa = 16000, Pedaco = 1600; readonly MemoryStream tudo = new MemoryStream(); readonly string arquivo; IntPtr h; volatile bool fechou; public double Nivel; Thread fio;
+    const int Taxa = 16000, Pedaco = 1600; readonly MemoryStream tudo = new MemoryStream(); readonly string arquivo; volatile bool fechou; public double Nivel; Thread fio;
     public Captura(string wav) { arquivo = wav; }
     public Captura(string wav, byte[] antes) { arquivo = wav; if (antes != null) tudo.Write(antes, 0, antes.Length); }
     public double Limite; // > 0: guarda só os últimos tantos segundos (o "antes" que fica atento junto com o nome)
@@ -123,28 +123,12 @@ public class Captura
     public byte[] Bytes() { lock (tudo) return tudo.ToArray(); }
     // Só o fim do som (os últimos "seg" segundos) e de que segundo ele começa: o ouvido não precisa reler tudo a cada 0,1 s.
     public byte[] Cauda(double seg, out double desde) { lock (tudo) { long n = Math.Min(tudo.Length, (long)(seg * Taxa) * 2); var b = new byte[n]; Buffer.BlockCopy(tudo.GetBuffer(), (int)(tudo.Length - n), b, 0, (int)n); desde = (tudo.Length - n) / 2.0 / Taxa; return b; } }
-    void Guarda(byte[] b, int n) { int pico = 0; for (int i = 0; i + 1 < n; i += 2) pico = Math.Max(pico, Math.Abs((int)BitConverter.ToInt16(b, i))); Nivel = Math.Max(pico / 32768.0, Nivel * .7); lock (tudo) { tudo.Write(b, 0, n); long max = (long)(Limite * Taxa) * 2; if (Limite > 0 && tudo.Length > max + Taxa * 2) { var buf = tudo.GetBuffer(); long tira = tudo.Length - max; Buffer.BlockCopy(buf, (int)tira, buf, 0, (int)max); tudo.SetLength(max); tudo.Position = max; } } }
+    public long Total; // tudo o que já chegou, em bytes, mesmo o que o limite jogou fora
+    public void Guarda(byte[] b, int n) { int pico = 0; for (int i = 0; i + 1 < n; i += 2) pico = Math.Max(pico, Math.Abs((int)BitConverter.ToInt16(b, i))); Nivel = Math.Max(pico / 32768.0, Nivel * .7); lock (tudo) { tudo.Write(b, 0, n); Total += n; long max = (long)(Limite * Taxa) * 2; if (Limite > 0 && tudo.Length > max + Taxa * 2) { var buf = tudo.GetBuffer(); long tira = tudo.Length - max; Buffer.BlockCopy(buf, (int)tira, buf, 0, (int)max); tudo.SetLength(max); tudo.Position = max; } } }
     public string Abre()
     {
         if (arquivo != null) { byte[] w = File.ReadAllBytes(arquivo); fio = new Thread(delegate() { int p = 44; var r = Stopwatch.StartNew(); long n = 0; while (!fechou) { var b = new byte[Pedaco]; int k = Math.Min(Pedaco, Math.Max(0, w.Length - p)); Array.Copy(w, Math.Min(p, w.Length), b, 0, k); p += k; Guarda(b, Pedaco); n += 50; int falta = (int)(n - r.ElapsedMilliseconds); if (falta > 0) Thread.Sleep(falta); } }) { IsBackground = true }; fio.Start(); return null; }
-        var f = new FORMATO { Tag = 1, Canais = 1, Taxa = Taxa, PorSeg = Taxa * 2, Bloco = 2, Bits = 16 }; int e = waveInOpen(out h, -1, ref f, IntPtr.Zero, IntPtr.Zero, 0); if (e != 0) return e == 2 || e == 6 ? "Não achei o microfone." : "O Windows não deixou abrir o microfone.";
-        fio = new Thread(Le) { IsBackground = true, Priority = ThreadPriority.AboveNormal }; fio.Start(); return null;
+        return Microfone.Entra(this); // um microfone só para todos, já sem a música do computador (Microfone.cs)
     }
-    void Le()
-    {
-        int t = Marshal.SizeOf(typeof(CABECA)); var hs = new IntPtr[8]; for (int i = 0; i < 8; i++) { hs[i] = Marshal.AllocHGlobal(t); Marshal.StructureToPtr(new CABECA { Dados = Marshal.AllocHGlobal(Pedaco), Tam = Pedaco }, hs[i], false); waveInPrepareHeader(h, hs[i], t); waveInAddBuffer(h, hs[i], t); }
-        waveInStart(h); int v = 0; var b = new byte[Pedaco];
-        while (!fechou) { var c = (CABECA)Marshal.PtrToStructure(hs[v], typeof(CABECA)); if ((c.Flags & 1) == 0) { Thread.Sleep(8); continue; } if (c.Veio > 0) { Marshal.Copy(c.Dados, b, 0, c.Veio); Guarda(b, c.Veio); } waveInAddBuffer(h, hs[v], t); v = (v + 1) % 8; }
-        waveInReset(h); foreach (IntPtr x in hs) { var c = (CABECA)Marshal.PtrToStructure(x, typeof(CABECA)); waveInUnprepareHeader(h, x, t); Marshal.FreeHGlobal(c.Dados); Marshal.FreeHGlobal(x); } waveInClose(h);
-    }
-    public void Fecha() { if (fechou) return; fechou = true; if (fio != null) fio.Join(600); Nivel = 0; }
-    [StructLayout(LayoutKind.Sequential, Pack = 2)] struct FORMATO { public short Tag, Canais; public int Taxa, PorSeg; public short Bloco, Bits, Extra; }
-    [StructLayout(LayoutKind.Sequential)] struct CABECA { public IntPtr Dados; public int Tam, Veio; public IntPtr U; public int Flags, Voltas; public IntPtr P, R; }
-    [DllImport("winmm.dll")] static extern int waveInOpen(out IntPtr h, int d, ref FORMATO f, IntPtr c, IntPtr i, int fl);
-    [DllImport("winmm.dll")] static extern int waveInPrepareHeader(IntPtr h, IntPtr c, int t);
-    [DllImport("winmm.dll")] static extern int waveInUnprepareHeader(IntPtr h, IntPtr c, int t);
-    [DllImport("winmm.dll")] static extern int waveInAddBuffer(IntPtr h, IntPtr c, int t);
-    [DllImport("winmm.dll")] static extern int waveInStart(IntPtr h);
-    [DllImport("winmm.dll")] static extern int waveInReset(IntPtr h);
-    [DllImport("winmm.dll")] static extern int waveInClose(IntPtr h);
+    public void Fecha() { if (fechou) return; fechou = true; if (arquivo == null) Microfone.Sai(this); if (fio != null) fio.Join(600); Nivel = 0; }
 }

@@ -75,7 +75,7 @@ public partial class Iris
     double Paciencia() { return SessaoSegundos != 120 ? SessaoSegundos : tocando || ultimaAcao != null && Regex.IsMatch(ultimaAcao.Tipo, "^(volume|mudo|musica|video|spotify|tocar|pausar|proxima|anterior|brilho|youtube)") ? 600 : 240; }
     bool PedidoClaro(string frase)
     {
-        if (Cerebro.ChamaPeloNome(frase) || Encerra.IsMatch(Cerebro.Limpa(frase))) return true; if (ultimaAcao != null && Assunto.Segue(frase, ultimaAcao) != null) return true; if (Cerebro.NaoEComigo(frase, true)) return false; if (Papo.Cumprimento(frase) != null) return true; Acao a = Cerebro.Pedido(frase); return !Regex.IsMatch(a.Tipo, "^(desconhecido|nao-achei|precisa-claude|nada|fala|tempo-papo|quieta)$");
+        if (Cerebro.ChamaPeloNome(frase) || Encerra.IsMatch(Cerebro.Limpa(frase))) return true; if (ultimaAcao != null && Assunto.Segue(frase, ultimaAcao) != null) return true; if (Cerebro.NaoEComigo(frase, true)) { Decisao.Nota(frase, DateTime.Now); return false; } if (Papo.Cumprimento(frase) != null) return true; Acao a = Cerebro.Pedido(frase); return !Regex.IsMatch(a.Tipo, "^(desconhecido|nao-achei|precisa-claude|nada|fala|tempo-papo|quieta)$");
     }
     public void EncerraSessao(string porque)
     {
@@ -134,6 +134,7 @@ public partial class Iris
                     escolhaPosicao = null; escolhaPedido = null;
                     var o = await Task.Run(() => Visao.Olha());
                     if (pedido != vez) return "";
+                    int qualOpcao = 0; var daPergunta = a.Tipo == "tela-clicar" ? Opcao.Na(o, a.Alvo, out qualOpcao) : null; // as opções de uma pergunta (Opcao.cs)
                     string motivo, alvo = Icones.Essencia(a.Alvo, out motivo), prog = Icones.Programa(motivo); bool icone = Icones.Conhece(alvo), vista = false;
                     if (prog != "" && Visao.SoJanela == IntPtr.Zero && !Cerebro.Limpa(o.Programa + " " + o.Titulo).Replace(" ", "").Contains(prog)) // “o microfone do Claude” com outra janela na frente: traz o Claude
                     {
@@ -145,6 +146,11 @@ public partial class Iris
                     {
                         if (!Regex.IsMatch(Cerebro.Limpa(o.Programa), @"^steam( client)?( webhelper|webhelper| web helper| bootstrapper)?(\.exe)?$")) return "Deixe a Steam na frente para eu abrir a biblioteca.";
                         opcoes = o.Marcas.Where(x => x.Ativo && Regex.IsMatch(Cerebro.Limpa(x.Nome), "^(biblioteca|library)$")).OrderBy(x => x.Cy).ThenBy(x => x.Cx).ToList();
+                    }
+                    if (daPergunta != null)
+                    {
+                        if (daPergunta.Count == 0) { IntPtr nav; string tn; if (qualOpcao != 0 && Clica.Navegador(out nav, out tn) && nav == o.Janela && Regex.IsMatch(tn, "YouTube|Pesquisa Google|Google Search")) return await Acontece(new Acao { Tipo = "clicar", Alvo = "resultado", Num = qualOpcao }); return "Não achei " + (qualOpcao == 0 ? "a " + a.Alvo.Split(':')[0] : "essa opção") + " na janela da frente (" + (o.Titulo.Length > 40 ? o.Titulo.Substring(0, 39) + "…" : o.Titulo) + ")."; }
+                        opcoes = daPergunta;
                     }
                     if (opcoes.Count == 0 && a.Tipo == "tela-clicar") // o Windows não descreve esse controle: procura o que está escrito na imagem da janela
                     {

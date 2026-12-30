@@ -34,6 +34,7 @@ public partial class Iris
         if (anterior == null) return null;
         string f = Regex.Replace(Atalhos.Chave(frase), @"^(?:e |agora |entao )+", "");
         if (anterior.EsperaNome) return anterior.Num != 0 ? TelaMidia.Escolhe(f, anterior.Num) : Antecipacao.NomeCompleto(f);
+        var procura = Garimpo.Segue(frase, anterior.Tipo == "garimpo"); if (procura != null) return procura; // “só as remotas”, “abre a segunda” (Garimpo.cs)
         var mesmo = Assunto.Segue(frase, anterior); if (mesmo != null) return mesmo; // o assunto continua (Assunto.cs)
         var tela = TelaMidia.Pedido(Jeito.Sem(f), anterior);
         if (tela != null) return tela;
@@ -43,7 +44,7 @@ public partial class Iris
             if (dia.Success) return new Acao { Tipo = "previsao", Alvo = dia.Groups[1].Value };
             if (f == "hoje") return new Acao { Tipo = "tempo" };
             if (Regex.IsMatch(f, @"^(?:(?:qual )?(?:a |o )?)?(?:minima|maxima|chance de chuva|chuva|vai chover)$"))
-                return anterior.Tipo == "previsao" ? new Acao { Tipo = "previsao", Alvo = anterior.Alvo } : new Acao { Tipo = "tempo" };
+                return anterior.Tipo == "previsao" ? new Acao { Tipo = "previsao", Alvo = anterior.Alvo } : new Acao { Tipo = "tempo", Alvo = Tempo.Parte(f) };
         }
         bool youtube = anterior.Tipo == "youtube-busca" || anterior.Tipo == "youtube-tela" ||
             anterior.Tipo == "tela-midia" && anterior.Alvo == "youtube" || anterior.Tipo == "site" && anterior.Alvo == "youtube.com";
@@ -76,8 +77,8 @@ public partial class Iris
         if (Modo != "pedido" && (a = Capa.Escolha(f)) != null) return false; // "achei 3, qual?" → "o segundo"
         if (escolhaPedido != null && DateTime.Now < escolhaAte)
         {
-            var pos = Regex.Match(f, @"^(?:(?:clica|abre|seleciona) )?(?:o |a |no |na |esse |essa )?(?:da |de |do )?(direita|esquerda|cima|baixo|primeiro|segundo|terceiro|quarto|quinto|ultimo)$");
-            if (pos.Success) { a = escolhaPedido; escolhaPosicao = pos.Groups[1].Value; return false; }
+            var pos = Regex.Match(f, @"^(?:(?:clica|abre|seleciona) )?(?:o |a |no |na |esse |essa )?(?:da |de |do )?(direita|esquerda|cima|baixo|primeir[oa]|segund[oa]|terceir[oa]|quart[oa]|quint[oa]|ultim[oa])(?: opcao| item)?$");
+            if (pos.Success) { a = escolhaPedido; escolhaPosicao = Regex.Replace(pos.Groups[1].Value, "^(primeir|segund|terceir|quart|quint|ultim)a$", "$1o"); return false; }
             string dito = Regex.Replace(f, @"^(?:(?:clica|clique|abre|seleciona|quero|e|o|a|no|na|em|esse|essa|de|do|da) )+", ""); var nm = escolhaNomes.Where(x => { string n = Cerebro.Limpa(x); return dito.Length >= 3 && (n == dito || (" " + n + " ").Contains(" " + dito + " ") || Capa.Inteiro(dito, n) >= .85); }).ToList(); if (nm.Count == 1) { int vezes = escolhaPedido.Num; escolhaPedido = null; a = new Acao { Tipo = "tela-clicar", Alvo = nm[0], Num = vezes }; return false; } // disse o nome da opção
         }
         escolhaPedido = null;
@@ -89,6 +90,7 @@ public partial class Iris
             if ((DateTime.Now - ultimaVez).TotalSeconds < 120) { if (Modo != "repouso") Muda("repouso"); Voz.Anota("contexto: deixei quieto"); return true; } // era sobre o que acabou de acontecer: fecha sem se explicar
             return false; // sem nada recente: segue como antes ("não era comigo")
         }
+        if ((a = Garimpo.Segue(frase, ultimaAcao != null && ultimaAcao.Tipo == "garimpo")) != null) return false; // continua a mesma procura
         if ((DateTime.Now - ultimaVez).TotalSeconds > 300 || ultimaAcao == null) return false;
         if ((DateTime.Now - ultimaVez).TotalSeconds <= Assunto.Dura && !ultimaAcao.EsperaNome && (a = Assunto.Segue(frase, ultimaAcao)) != null) return false;
         if ((DateTime.Now - ultimaVez).TotalSeconds <= 45 && (a = Seguimento(frase, ultimaAcao)) != null) return false;
@@ -110,7 +112,7 @@ public partial class Iris
     void Guarda(string frase, Acao a, string r)
     {
         ultimaVez = DateTime.Now; if (a == null || a.Tipo != "nada") ultimaAcao = a != null && a.Tipo != "desconhecido" ? a is Varios && ((Varios)a).Lista.Count > 0 ? ((Varios)a).Lista.Last() : a : null; // vários pedidos: o assunto é o último
-        if (string.IsNullOrEmpty(frase) || conversando) return;
+        if (string.IsNullOrEmpty(frase) || conversando) return; Aprende.Costuma(frase, a, r, DateTime.Now); Mapa.Passa(frase, a, porVoz, false);
         bool email = a != null && (a.Tipo == "email" || a.Tipo.StartsWith("email-")); // o conteúdo do e-mail não vai para o histórico
         Ia.Registra(frase, Lugar.Reservado(a) ? "(li a janela que estava aberta e respondi)" : email ? "(cuidei do e-mail: " + a.Tipo.Replace("email-", "") + ")" : string.IsNullOrEmpty(r) ? "Feito." : r);
     }

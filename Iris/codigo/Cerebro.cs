@@ -14,9 +14,9 @@ using System.Web.Script.Serialization;
 public class Acao { public Lembrete Lembrete; public string Tipo; public string Alvo = ""; public int Num; public string Pergunta; public bool EsperaNome; }
 public class App { public string Nome; public string Norm; public string Id; }
 public class Tarefa { public string Texto { get; set; } public bool Feita { get; set; } }
-public class Config { public string IaUrl { get; set; } public string IaModelo { get; set; } public string IaServidor { get; set; } public string IaArquivo { get; set; } public string Python { get; set; } public double AlturaDaHora { get; set; } public List<string> Doca { get; set; } public bool BarraDoWindows { get; set; } public bool EscondiABarra { get; set; } public List<Lembrete> Lembretes { get; set; } public Dictionary<string, string> Projetos { get; set; } public List<Tarefa> Tarefas { get; set; } public int MinutosDeFoco { get; set; }
+public class Config { public string IaUrl { get; set; } public string IaModelo { get; set; } public string IaServidor { get; set; } public string IaArquivo { get; set; } public string Python { get; set; } public double AlturaDaHora { get; set; } public List<string> Doca { get; set; } public bool BarraDoWindows { get; set; } public bool ComBarrinha { get; set; } public bool EscondiABarra { get; set; } public List<Lembrete> Lembretes { get; set; } public Dictionary<string, string> Projetos { get; set; } public List<Tarefa> Tarefas { get; set; } public int MinutosDeFoco { get; set; }
     public string Cidade { get; set; } public double Lat { get; set; } public double Lon { get; set; }
-    public bool PodeVerYoutube { get; set; } public bool NaoAprender { get; set; } public bool SemAnimacoes { get; set; } public string Fala { get; set; } public bool SemFantasias { get; set; } public bool SemFone { get; set; } public bool CidadeManual { get; set; } public bool NaoChamarPeloNome { get; set; } public bool NaoPularSozinha { get; set; } public bool NaoGalaxiaSozinha { get; set; } public bool EmailSemAviso { get; set; } public List<string> CanaisBloqueados { get; set; } public List<string> CanaisFavoritos { get; set; } public bool SemConversaContinua { get; set; } public bool SemMemoria { get; set; } public bool SemResumoPorEmail { get; set; } public bool SemTraducaoSozinha { get; set; } public string NomeDele { get; set; } public string Aniversario { get; set; } public List<Gasto> Gastos { get; set; } public Dictionary<string, int> Marcas { get; set; } public Dictionary<string, string> Lugares { get; set; } public Dictionary<string, List<string>> Listas { get; set; } public List<string> HorasDoResumo { get; set; } public string UltimoResumo { get; set; } public string AguaDia { get; set; } public int AguaMl { get; set; } public int AguaMeta { get; set; } public List<string> Prateleira { get; set; } }
+    public bool PodeVerYoutube { get; set; } public bool SeAdianta { get; set; } public bool NaoAprender { get; set; } public bool SemAnimacoes { get; set; } public string Fala { get; set; } public bool SemFantasias { get; set; } public bool SemFone { get; set; } public bool CidadeManual { get; set; } public bool NaoChamarPeloNome { get; set; } public bool NaoPularSozinha { get; set; } public bool NaoGalaxiaSozinha { get; set; } public bool EmailSemAviso { get; set; } public List<string> CanaisBloqueados { get; set; } public List<string> CanaisFavoritos { get; set; } public bool SemConversaContinua { get; set; } public bool SemMemoria { get; set; } public bool SemResumoPorEmail { get; set; } public bool SemTraducaoSozinha { get; set; } public string NomeDele { get; set; } public string Aniversario { get; set; } public List<Gasto> Gastos { get; set; } public Dictionary<string, int> Marcas { get; set; } public Dictionary<string, string> Lugares { get; set; } public Dictionary<string, List<string>> Listas { get; set; } public List<string> HorasDoResumo { get; set; } public string UltimoResumo { get; set; } public string AguaDia { get; set; } public int AguaMl { get; set; } public int AguaMeta { get; set; } public List<string> Prateleira { get; set; } }
 
 public static class Cerebro
 {
@@ -131,6 +131,7 @@ public static class Cerebro
     {
         string f = Limpa(frase); if (f == "") return true;
         if (Jeito.Repetida(frase)) return true; // "O que a gente fez? O que a gente fez?": eco do Whisper ou som de fundo, mesmo com o nome (Jeito.cs)
+        if (Regex.IsMatch(f, @"^(?!(?:nao|sim|para|pare|chega|iris|ok|obrigad[oa]|vai|volta|pausa|proxima|socorro|ajuda|ha|k+)\b)(\w+)(?: \1){2,}$")) return true; // “pai, pai, pai, pai”: é a letra da música, não um pedido
         if (ChamaPeloNome(frase)) return false;
         if (f.Split(' ').Length <= 12 && Regex.IsMatch(f, @"^(?:(?:e|ai|oh|olha) )*(?:bota|coloca|poe|tira|pega|traz|leva|mexe|desliga|abaixa|joga|guarda|esquenta|corta|passa)\b.*\b(?:sal|acucar|feijao|arroz|carne|macarrao|panela|frigideira|fogo|forno|geladeira|prato|copo|garfo|colher|talher(?:es)?|roupa|cama|toalha|lixo|cachorro|gato|bebe|comida|cafe|leite|varal|quintal|garagem|mochila)\b") && !Regex.IsMatch(f, @"\b(?:lista|tarefa|anota|lembr\w+|musica|video|pesquis\w+|receita|youtube|google|spotify|site|foto|imagem|pasta|arquivo|planilha|slide|texto|tela)\b")) return true; // coisa da cozinha e da casa: é com alguém ali
         if (Raciocinio.Problema(frase)) return false; // pergunta com dados: é para ela pensar
@@ -266,10 +267,11 @@ public static class Cerebro
     static readonly string[] Pos = { "primeir", "segund", "terceir", "quart", "quint", "ultim" };
     public static Acao Pedido(string frase)
     {
-        frase = Acerta.Frase(frase); Acao r = Acerta.Entende(frase); if (r == null && !Lugar.NoYoutube() && !Achados.TemFila) r = Escolha.Entende(frase); if (r == null) r = Pedido2(frase); if (r.Tipo == "desconhecido" || r.Tipo == "nao-achei") r = Acerta.Resto(frase) ?? r; return Acerta.Alvo(r, frase);
+        frase = Acerta.Frase(frase); Acao r = Acerta.Entende(frase) ?? Equipe.Entendido(frase) ?? Aprende.Entende(frase) ?? Mapa.Entende(frase); if (r == null && !Lugar.NoYoutube() && !Achados.TemFila) r = Escolha.Entende(frase); if (r == null) r = Pedido2(frase); if (r.Tipo == "desconhecido" || r.Tipo == "nao-achei") r = Outras.Entende(frase) ?? Acerta.Resto(frase) ?? r; else if (r.Tipo == "investiga") r = Outras.Entende(frase) ?? r; r = Garimpo.Entende(frase, r) ?? Garimpo.Pergunta(frase, r) ?? r; if (r.Tipo == "tempo" && string.IsNullOrEmpty(r.Alvo)) r.Alvo = Tempo.Parte(frase); return Acerta.Alvo(r, frase);
     }
     static Acao Pedido2(string frase)
     {
+        Acao op = Opcao.Entende(frase); if (op != null) return op; // “seleciona a opção A” (Opcao.cs)
         { string v = Regex.Replace(Limpa(frase ?? ""), "^(?:iris |nao |ah |e |entao |olha )+", "");
           var item = Regex.Match(v, @"^(?:(?:e|eh|eu quero|quero|queria|pega|pode ser|escolho|prefiro)(?: (?:ouvir|ver|abrir|assistir))? )?(?:a |o |na |no )?(?<p>primeir|segund|terceir|quart|quint|ultim)(?<g>[oa]) (?<i>musica|faixa|video|resultado|link|item|opcao|conversa|aba)$"); if (item.Success) return Pedido("clica n" + item.Groups["g"].Value + " " + item.Groups["p"].Value + item.Groups["g"].Value + " " + item.Groups["i"].Value); // "é a primeira música"
           var vaiPro = Regex.Match(v, @"^(?:boto|bota|bote|coloca|muda|passa|troca|joga|vamos|vou)(?: ai| la)? (?:pro|pra o|para o|no|pra|para) (?<x>[a-z][\w ]{2,20})$"); if (vaiPro.Success && !Regex.IsMatch(vaiPro.Groups["x"].Value, @"^(?:lado|canto|meio|fundo|outro|frente|mudo|maximo|minimo|video|navegador|modo|segund|primeir|proxim|comeco|inicio|fim|topo)") && AchaApp(vaiPro.Groups["x"].Value) != null && Limpa(AchaApp(vaiPro.Groups["x"].Value).Nome) == vaiPro.Groups["x"].Value) return Pedido("vai pro " + vaiPro.Groups["x"].Value); // "bota no Spotify"
@@ -279,7 +281,7 @@ public static class Cerebro
           if (Regex.IsMatch(v, @"^(?:clica|clique|aperta|aperte|entra|toca|seleciona) (?:ali|aqui|la|nisso|nesse|nessa|naquele|naquela|nesse ai|ai) (?:pra|para|de|do|da|que|onde|em cima|embaixo)\b")) return A("desconhecido", frase); } // apontou sem dizer o nome: a IA olha a tela
         bool largou; string crua = frase; frase = Vida.Ouvido(Fio.Horas(Fio.Arruma(frase ?? "", out largou))); if (largou) return Tradutor.Lugar(crua) ?? A("fala", "Tudo bem, deixei como estava."); Acao fam = Rato.Entende(frase) ?? Boca.Entende(frase) ?? Anotar.Entende(frase) ?? Tradutor.Lugar(frase) ?? Lugar.Juntos(frase) ?? Gostos.Mudanca(frase) ?? (Lugar.NoYoutube() ? Assistindo.Entende(frase) ?? Lugar.Entende(frase) ?? Familias.Entende(frase) : Lugar.Entende(frase) ?? Assistindo.Entende(frase) ?? Familias.Entende(frase)); if (fam != null) return fam; // primeiro, em que programa ele está
         var junto = Regex.Match(frase ?? "", @"^\W*(?:(?:oi|olá|ola|ei|opa)\W+)?(?:[ií]ris\W+)?(?:bom dia|boa tarde|boa noite|(?:eu )?(?:já )?vou (?:dormir|deitar|me deitar))(?:\W+[ií]ris)?\W+(?:(?:e|então|entao)\W+)?(?<r>\w.{3,})$", RegexOptions.IgnoreCase); if (junto.Success && Papo.Cumprimento(frase) == null) { Acao depois = Pedido(junto.Groups["r"].Value); if (!Regex.IsMatch(depois.Tipo, "^(desconhecido|nao-achei|precisa-claude|nada)$")) return depois; } // "boa noite, abre o Spotify": atende o pedido
-        Acao oi = Papo.Cumprimento(frase) ?? Tradutor.Entende(frase) ?? Vida.Entende(frase) ?? Tocador.Entende(frase) ?? Clima.Entende(frase) ?? Geral.Entende(frase) ?? Carteiro.Entende(frase) ?? Pesquisador.Entende(frase); if (oi == null && Youtube.PedeLista(Limpa(frase))) oi = A("videos", "", Youtube.Quantos(Limpa(frase)), Dados.PodeVerYoutube ? null : "Posso ver seu histórico do YouTube no Chrome?"); if (oi != null) return oi; string papo = Papo.Tipo(frase); if (papo == "grave") return A("fala", Papo.Ajuda); if (papo == "sentir" || papo == "fundo" || papo == "leve") return A("desconhecido", frase); // conversa: quem responde é a cabeça, não uma palavra solta da lista ("barulho" na pergunta da floresta abaixava o volume)
+        Acao oi = Papo.Cumprimento(frase) ?? Tradutor.Entende(frase) ?? Vida.Entende(frase) ?? Tocador.Entende(frase) ?? Clima.Entende(frase) ?? Geral.Entende(frase) ?? Carteiro.Entende(frase) ?? Pesquisador.Entende(frase); if (oi == null && Youtube.PedeUm(Limpa(frase))) oi = A("video-escolhe", "", 0, Dados.PodeVerYoutube ? null : "Posso ver seu histórico do YouTube no Chrome, para escolher pelo seu gosto?"); if (oi == null && Youtube.PedeLista(Limpa(frase))) oi = A("videos", "", Youtube.Quantos(Limpa(frase)), Dados.PodeVerYoutube ? null : "Posso ver seu histórico do YouTube no Chrome?"); if (oi != null) return oi; string papo = Papo.Tipo(frase); if (papo == "grave") return A("fala", Papo.Ajuda); if (papo == "sentir" || papo == "fundo" || papo == "leve") return A("desconhecido", frase); // conversa: quem responde é a cabeça, não uma palavra solta da lista ("barulho" na pergunta da floresta abaixava o volume)
         string f = Comando.Direto(Jeito.Prepara(frase)); if (Limpa(f) == "" || Regex.IsMatch(Limpa(frase), @"^nao( nao)+$")) return Basico(frase);
         Acao r = Escrita.Entende(f) ?? Desenho.Entende(f) ?? Comando.EmSequencia(f) ?? Antecipacao.Ajusta(f) ?? Basico(f);
         if (r.Tipo == "desconhecido" && papo == "" && Limpa(f).Split(' ').Length <= 2) { Acao so = Basico("abre o " + f); if (so.Tipo == "site" || so.Tipo == "site-sem-app" || so.Tipo == "app" && AchaApp(f) != null) r = so; } // disse só o nome: “Figma!”
@@ -292,7 +294,7 @@ public static class Cerebro
         var som = Regex.Match(lf, @"^(?:(?<b>abaixa|abaixe|diminui|diminua)|(?<b>desce|desca)(?= o)|(?<c>sobe|suba)(?= o))(?: o (?:volume|som)(?: d[aeo] \w+)?)?(?: (?:so|mais|um|pouco|pouquinho|bem|muito|ai))*$"); if (som.Success) return A("volume-passo", "", (som.Groups["b"].Success ? -1 : 1) * (Regex.IsMatch(lf, @"\b(bem|muito)\b") ? 25 : 10));
         jt = Desenho.Entende(frase) ?? Rolagem.Entende(lf) ?? Comando.Janela(lf) ?? Comando.Teclas(lf) ?? Comando.PastaNova(frase, lf); if (jt != null) return jt; // o jeito dele falar (Jeito.cs) e criar planilha/documento (Criar.cs)
         Acao cv = Conversa(frase); if (cv != null) return cv;
-        Acao ck = Clica.Entende(frase); if (ck != null) return ck;
+        Acao ck = Opcao.Entende(frase) ?? Clica.Entende(frase); if (ck != null) return ck;
         string pedidoTela = Limpa(frase);
         if (Regex.IsMatch(pedidoTela, @"^(?:iris )?(?:abre|abra|mostra|entra|vai)(?: na| a| pra)? biblioteca (?:da|do|na|no) steam$"))
             return A("steam-biblioteca", "Biblioteca");
@@ -560,8 +562,8 @@ public static class Cerebro
             case "lembrete": return Agenda.Guarda(a);
             case "lembretes": return Agenda.Lista();
             case "lembrete-tira": return Agenda.Tira(a.Alvo);
-            case "doca-mais": return Doca.Poe(a.Alvo);
-            case "doca-menos": return Doca.Tira(a.Alvo);
+            case "doca-mais": return Dados.ComBarrinha ? Doca.Poe(a.Alvo) : "A barrinha de apps está desligada.";
+            case "doca-menos": return Dados.ComBarrinha ? Doca.Tira(a.Alvo) : "A barrinha de apps está desligada.";
             case "site-sem-app": { string[] sw = a.Alvo.Split('|'); Navega("https://" + sw[0]); return (sw.Length > 1 ? sw[1] : sw[0]) + " não está instalado, então abri o site no Chrome."; }
             case "site": Navega("https://" + a.Alvo); return "Abrindo " + a.Alvo + ".";
             case "nav": return Mais.Navegador(a.Alvo, a.Num);
@@ -594,14 +596,17 @@ public static class Cerebro
             case "print": Abre("ms-screenclip:"); return "Escolha a área da tela.";
             case "bloquear": LockWorkStation(); return "Tela bloqueada.";
             case "suspender": SetSuspendState(false, false, false); return "Até já.";
-            case "investiga": return "";
+            case "investiga": case "garimpo": case "base": case "programa": case "mundo": return "";
+            case "programa-roda": return Programa.RodaUltimo();
+            case "outra-ia": return Outras.Faz(a); case "cerebro": return Mapa.Mostra();
+            case "adianta-on": case "adianta-off": case "aprendido-lista": case "aprendido-zera": return Aprende.Faz(a);
             case "tarefa": Dados.Tarefas.Insert(0, new Tarefa { Texto = a.Alvo }); Salva(); return "Anotado.";
             case "fechar":
                 return Janelas.Fecha(a.Alvo);
             case "precisa-claude": return "Para montar playlists, ainda falta me ligar ao seu Spotify.";
             case "nao-achei": return "Não achei “" + a.Alvo + "” no computador.";
             case "cidade": return Tempo.Procura(a.Alvo);
-            case "tempo": if (string.IsNullOrEmpty(Dados.Cidade)) return "Me diga sua cidade. Por exemplo: minha cidade é Recife."; Tempo.Atualiza(); return Tempo.Papo("");
+            case "tempo": if (string.IsNullOrEmpty(Dados.Cidade)) return "Me diga sua cidade. Por exemplo: minha cidade é Recife."; Tempo.Atualiza(); return Tempo.Papo(a.Alvo);
             case "tempo-em": return Clima.Diz(a.Alvo); case "lugar-guarda": return Clima.Guarda(a.Alvo);
             case "hora-em": return Geral.HoraEm(a.Alvo, a.Num == 1); case "cambio": return Geral.Cambio(a.Alvo); case "distancia": return Geral.Distancia(a.Alvo); case "onde-fica": return Geral.OndeFica(a.Alvo); case "rota": return Geral.Mapa(a.Alvo, true); case "mapa": return Geral.Mapa(a.Alvo, false); case "lista": return Geral.FazLista(a.Alvo); case "pc": return Geral.FazPc(a.Alvo, a.Num); case "tarefa-lista": return Geral.Tarefas(); case "tarefa-feita": return Geral.Feita(a.Alvo); case "agenda-dia": return Agenda.NoDia(a.Alvo); case "lembrete-adia": return Agenda.Adia(a.Alvo);
             case "tempo-papo": if (string.IsNullOrEmpty(Dados.Cidade)) return "Me diga sua cidade. Por exemplo: minha cidade é Recife."; Tempo.Atualiza(); return Tempo.Papo(a.Alvo);
@@ -648,6 +653,13 @@ public static class Som
     {
         if (medidor == null || (DateTime.Now - medidoEm).TotalSeconds > 20) { IAparelho a; if (((IEnumerador)new Enumerador()).Padrao(1, 1, out a) != 0) return 0; Guid id = typeof(IMedidor).GUID; object o; if (a.Ativa(ref id, 23, IntPtr.Zero, out o) != 0) return 0; medidor = (IMedidor)o; medidoEm = DateTime.Now; }
         float p; return medidor.Pico(out p) == 0 ? p : 0;
+    }
+    static IMedidor saida; static DateTime saidaEm;
+    // A altura do que o computador está tocando agora (0 a 1).
+    public static double Saindo()
+    {
+        if (saida == null || (DateTime.Now - saidaEm).TotalSeconds > 20) { IAparelho a; if (((IEnumerador)new Enumerador()).Padrao(0, 1, out a) != 0) return 0; Guid id = typeof(IMedidor).GUID; object o; if (a.Ativa(ref id, 23, IntPtr.Zero, out o) != 0) return 0; saida = (IMedidor)o; saidaEm = DateTime.Now; }
+        float p; return saida.Pico(out p) == 0 ? p : 0;
     }
     static IVolume V()
     {
@@ -714,11 +726,22 @@ public static class Tempo
     static string Um(string s) { return s.Length == 0 ? s : char.ToUpper(s[0]) + s.Substring(1); }
     static string Ar() { return Umidade < 30 ? "a umidade está bem baixa, " + Umidade + "%. Bebe água" : Umidade <= 40 ? "a umidade está baixa, " + Umidade + "%" : Umidade >= 80 ? "e está abafado, umidade de " + Umidade + "%" : "umidade de " + Umidade + "%"; }
     // Ele comenta ("nossa, hoje tá quente, né?") e ela responde com os números de agora. Se o comentário não bate com o que marca, ela diz com jeito.
+    // “Qual a máxima hoje?” é uma pergunta só: antes ela respondia o tempo de agora, sem dizer a máxima (29/12/2026).
+    public static string Parte(string frase)
+    {
+        string f = Cerebro.Limpa(frase ?? ""); bool mx = Regex.IsMatch(f, @"\b(?:maxim[ao]s?|mais quente|maior temperatura|temperatura mais alta)\b"), mn = Regex.IsMatch(f, @"\b(?:minim[ao]s?|mais fri[ao]|menor temperatura|temperatura mais baixa)\b");
+        return mx && mn ? "maxima e minima" : mx ? "maxima" : mn ? "minima" : Regex.IsMatch(f, @"\b(?:umidade|umido)\b") ? "umidade" : Regex.IsMatch(f, @"\bsensacao\b") ? "sensacao" : "";
+    }
     public static string Papo(string assunto)
     {
         string onde = " em " + Cerebro.Dados.Cidade, s = Sensacao != Graus ? ", sensação de " + Sensacao + "°" : "";
         switch (assunto)
         {
+            case "maxima": return "A máxima de hoje" + onde + " é de " + Max + "°. Agora faz " + Graus + "°.";
+            case "minima": return "A mínima de hoje" + onde + " é de " + Min + "°. Agora faz " + Graus + "°.";
+            case "maxima e minima": return "Hoje" + onde + " a máxima é de " + Max + "° e a mínima de " + Min + "°. Agora faz " + Graus + "°.";
+            case "umidade": return "A umidade agora" + onde + " é de " + Umidade + "%." + (Umidade < 30 ? " Está bem baixa: bebe água." : "");
+            case "sensacao": return "A sensação agora" + onde + " é de " + Sensacao + "°. O termômetro marca " + Graus + "°.";
             case "quente": return (Graus >= 28 || Sensacao >= 29 ? "Tá mesmo! " : Graus >= 24 ? "Tá quentinho: " : "Pra mim nem tanto: ") + Graus + "° agora" + onde + s + ". " + Um(Ar()) + "." + (Max > Graus ? " A máxima hoje é " + Max + "°." : "");
             case "frio": return (Graus <= 16 || Sensacao <= 15 ? "Tá mesmo! " : Graus <= 20 && Sensacao <= 22 ? "Tá fresquinho: " : "Pra mim nem tanto: ") + Graus + "° agora" + onde + s + "." + (Min < Graus ? " A mínima hoje é " + Min + "°." : "") + (Vento >= 20 ? " E o vento de " + Vento + " km/h deixa mais frio." : "");
             case "chuva": return (Chovendo ? "Tá chovendo sim" + onde + ": " + Ceu.ToLower() + (ChuvaAgora > 0 ? ", " + ChuvaAgora.ToString("0.#", new CultureInfo("pt-BR")) + " mm agora" : "") + "." : "Aqui não marca chuva agora" + onde + " (" + Ceu.ToLower() + ").") + " Chance de chuva hoje: " + Chuva + "%.";

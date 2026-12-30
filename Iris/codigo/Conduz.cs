@@ -179,16 +179,4 @@ public partial class Iris
         if (ultimaAcao != null && (DateTime.Now - ultimaVez).TotalMinutes < 5 && !Lugar.Reservado(ultimaAcao) && !ultimaAcao.Tipo.StartsWith("email")) t += " Última coisa que você fez, há " + (int)(DateTime.Now - ultimaVez).TotalSeconds + " s: " + ultimaAcao.Tipo + (string.IsNullOrEmpty(ultimaAcao.Alvo) ? "" : " “" + (ultimaAcao.Alvo.Length > 80 ? ultimaAcao.Alvo.Substring(0, 80) + "…" : ultimaAcao.Alvo) + "”") + ".";
         return t;
     }
-    async Task<string> Investiga(Acao a)
-    {
-        int meu = vez; pensando = true; Muda("aviso", "Pesquisando…");
-        try
-        {
-            string conv = Ia.Ultimas(6); if (!await Task.Run(() => Ia.Ligada())) return "Não consegui: minha inteligência não ligou, e sem ela eu não consigo comparar o que acho.";
-            var r = await Task.Run(() => Pesquisador.Responde(a.Alvo, conv, x => Dispatcher.BeginInvoke(new Action(() => { if (meu == vez) { aviso.Text = x; Desenha(); } })), () => meu != vez)); if (meu != vez) return "";
-            Voz.Anota("pesquisa: buscas=" + r.Buscas.Count + " paginas=" + r.Lidas + " ms=" + r.Ms); if (r.Falta != "") return r.Falta; if (r.Fontes.Count == 0) return "Não consegui pesquisar agora: a internet ou o buscador não respondeu."; linksAgora = r.Fontes.Take(6).ToList();
-            return r.Texto == "" ? "Achei estas páginas, mas não consegui resumir. Clica numa para abrir." : r.Texto;
-        }
-        finally { if (meu == vez) pensando = false; }
-    }
 }

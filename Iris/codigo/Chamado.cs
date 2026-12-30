@@ -44,11 +44,17 @@ public static class Chamado
             }
             catch (Exception e) { ligado = false; return "Não consegui ficar atenta ao meu nome: " + e.Message; }
         }
-        await Acerta(); if (Environment.GetEnvironmentVariable("IRIS_PRE_ROLL") == "1") Ouvido.LigaAntes(); return null;
+        await Acerta(); if (Environment.GetEnvironmentVariable("IRIS_PRE_ROLL") == "1") Ouvido.LigaAntes(); NomeComSom.Liga(); return null;
     }
     public static async void Desliga() { ligado = false; Ouvido.DesligaAntes(); await Acerta(); }
     public static bool Ligado { get { return ligado; } }
     public static bool Rodando { get { return rodando; } }
+    public static bool Pausado { get { return pausado; } }
+    // Com música ou vídeo tocando, quem reconhece o nome é o ouvido dela, no som já limpo (NomeComSom, em Microfone.cs).
+    public static void PeloOuvido()
+    {
+        Anota("o nome veio com som tocando"); if (pausado || !ligado || (DateTime.Now - ultimo).TotalSeconds < 2) return; ultimo = DateTime.Now; Durou = 0; Quando = System.Diagnostics.Stopwatch.GetTimestamp(); Atraso = 0; var o = Ouviu; if (o != null) o();
+    }
 
     // Enquanto ela ouve um pedido, fica quieto.
     public static async void Pausa() { pausado = true; await Acerta(); }
@@ -81,7 +87,7 @@ public static class Chamado
         // Com a voz dele (20/12/2026) o Windows deu "íris" com certeza baixa 0,29 e média 0,47–0,55; uma frase qualquer veio "Rejected". Antes só passava alta ou média ≥ 0,6, e ela não acordava.
         // Agora: alta, média, ou baixa a partir de 0,25. Se acordar à toa, a fala que vem depois passa pelo "não era comigo" e ela fica quieta.
         if (x.Confidence == SpeechRecognitionConfidence.Rejected || x.Confidence == SpeechRecognitionConfidence.Low && x.RawConfidence < .15) return; // 20/12/2026: 0,25 deixava passar "íris" Low 0,21 sem acordar
-        if ((DateTime.Now - ultimo).TotalSeconds < 2) return; ultimo = DateTime.Now; Durou = x.PhraseDuration.TotalSeconds;
+        if ((DateTime.Now - ultimo).TotalSeconds < 2) return; ultimo = DateTime.Now; Durou = x.PhraseDuration.TotalSeconds; NomeComSom.Acordou = false;
         Quando = System.Diagnostics.Stopwatch.GetTimestamp(); try { Atraso = (DateTimeOffset.Now - (x.PhraseStartTime + x.PhraseDuration)).TotalMilliseconds; } catch (Exception) { Atraso = -1; } // medida: quanto o Windows demorou para avisar depois de você terminar de falar o nome
         var o = Ouviu; if (o != null) o();
     }

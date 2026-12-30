@@ -139,7 +139,7 @@ public partial class Iris : Window
         ilha.DragEnter += passa; ilha.DragOver += passa;
         ilha.Drop += (s, e) => { arrastando = false; var l = e.Data.GetData(DataFormats.FileDrop) as string[]; if (l == null || levando) return; e.Handled = true; foreach (string x in l) { Cerebro.Dados.Prateleira.Remove(x); Cerebro.Dados.Prateleira.Insert(0, x); } while (Cerebro.Dados.Prateleira.Count > 12) Cerebro.Dados.Prateleira.RemoveAt(12); Cerebro.Salva(); Muda("aviso", l.Length == 1 ? "Guardei na prateleira." : "Guardei " + l.Length + " na prateleira."); };
         var menu = new ContextMenu();
-        Item(menu, "Mostrar barra da Íris", delegate { if (doca != null) doca.MostrarPorInstantes(); });
+        if (Cerebro.Dados.ComBarrinha) Item(menu, "Mostrar barra da Íris", delegate { if (doca != null) doca.MostrarPorInstantes(); });
         Item(menu, "Mostrar ou ocultar a barra do Windows", delegate { Doca.Troca(); }); Item(menu, "Abrir configuração", delegate { Cerebro.Salva(); Process.Start("notepad.exe", "\"" + System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "iris-config.json") + "\""); }); Item(menu, "Fechar", delegate { Queda.Motivo = "você fechou pelo menu"; Close(); }); Item(menu, "Mostrar ou ocultar widgets", delegate { AlternaWidgets(); }); ilha.ContextMenu = menu;
 
         SourceInitialized += delegate
@@ -158,7 +158,7 @@ public partial class Iris : Window
         var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; t.Tick += delegate { Pulso(); };
         if (Environment.GetEnvironmentVariable("IRIS_SEM_PULAR") == null) pulador = new System.Threading.Timer(delegate { if (Cerebro.Dados.NaoPularSozinha || Interlocked.Exchange(ref pulando, 1) == 1) return; try { Clica.PulaSozinho(); } catch (Exception) { } finally { pulando = 0; } }, null, 5000, 1500); // pula o anúncio do YouTube sozinha
         Tradutor.Prepara(Dispatcher); Tradutor.Aviso = recado => { Dispatcher.BeginInvoke(new Action(delegate { if (Livre && !Reuniao) { Aparece(); demora = 3.5; Muda("aviso", recado); } })); return true; }; Tradutor.NoPainel = PoeLegenda; Cantada.Ponto = () => Segundo; Cantada.Ocupada = () => pensando || conversando;
-        Loaded += async delegate { Desenha(); if (Parado) return; if (Despertar.Deve()) { Opacity = 0; new Despertar(() => BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(.3)))).Show(); } var pronto = Ouvido.Prepara(); t.Start(); ver.Start(); doca = new Doca { Some = () => telas != null || descanso != null || TelaCheia() }; doca.Show(); Doca.Esconde(); AlternaWidgets(); try { midia = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync(); } catch (Exception) { } LigaChamado(); };
+        Loaded += async delegate { Desenha(); if (Parado) return; if (Despertar.Deve()) { Opacity = 0; new Despertar(() => BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(.3)))).Show(); } var pronto = Ouvido.Prepara(); t.Start(); ver.Start(); if (Cerebro.Dados.ComBarrinha) { doca = new Doca { Some = () => telas != null || descanso != null || TelaCheia() }; doca.Show(); } Doca.Esconde(); /* 29/12/2026: ele não quis mais a barrinha de apps; volta com ComBarrinha na configuração */ AlternaWidgets(); try { midia = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync(); } catch (Exception) { } LigaChamado(); };
     }
     static void Item(ContextMenu m, string t, RoutedEventHandler f) { var i = new MenuItem { Header = t }; i.Click += f; m.Items.Add(i); }
 
@@ -187,7 +187,7 @@ public partial class Iris : Window
         string i, v, t, d; var pt = new System.Globalization.CultureInfo("pt-BR");
         if ((a.Tipo == "tempo" || a.Tipo == "tempo-papo") && Tempo.Tem)
         {
-            var h0 = DateTime.Now; i = Tempo.Chovendo ? "\uE753" : Tempo.Sol ? (h0.Hour >= 18 || h0.Hour < 6 ? "\uE708" : "\uE706") : "\uE753"; v = Tempo.Graus + "°"; t = Cerebro.Dados.Cidade + " · " + Tempo.Ceu.ToLower();
+            var h0 = DateTime.Now; i = Tempo.Chovendo ? "\uE753" : Tempo.Sol ? (h0.Hour >= 18 || h0.Hour < 6 ? "\uE708" : "\uE706") : "\uE753"; v = a.Tipo != "tempo" ? Tempo.Graus + "°" : a.Alvo == "maxima" ? Tempo.Max + "°" : a.Alvo == "minima" ? Tempo.Min + "°" : a.Alvo == "sensacao" ? Tempo.Sensacao + "°" : a.Alvo == "umidade" ? Tempo.Umidade + "%" : Tempo.Graus + "°"; t = (a.Tipo != "tempo" ? "" : a.Alvo == "maxima" ? "Máxima de hoje · " : a.Alvo == "minima" ? "Mínima de hoje · " : a.Alvo == "sensacao" ? "Sensação · " : a.Alvo == "umidade" ? "Umidade · " : "") + Cerebro.Dados.Cidade + " · " + Tempo.Ceu.ToLower();
             d = "Mínima " + Tempo.Min + "° · Máxima " + Tempo.Max + "° · Chuva " + Tempo.Chuva + "%\n" +
                 (Tempo.Sensacao != Tempo.Graus ? "Sensação " + Tempo.Sensacao + "° · " : "") + "Umidade " + Tempo.Umidade + "% · Vento " + Tempo.Vento + " km/h";
             if (a.Tipo == "tempo-papo") t = r.Split(new[] { ':', '.', '!' }, 2)[0].Trim() + " · " + Cerebro.Dados.Cidade;
@@ -472,13 +472,15 @@ public partial class Iris : Window
         Acao pessoal = editorRotina.Ativo ? editorRotina.Recebe(frase) :
             Atalhos.Conversa(frase) ?? (plano == null ? null : plano.Confirma(frase)) ?? Atalhos.Entende(frase) ?? Correcao(frase);
         if (pessoal != null && pessoal.Tipo == "atalho-ditar") pessoal = editorRotina.Comeca(pessoal);
-        if (pessoal == null && Rota(frase)) return;
+        if (pessoal == null && (Rota(frase) || ConduzEquipe(frase))) return;
+        if (pessoal == null) { string des = Aprende.Desfaz(frase); if (des != null) { Muda("aviso", des); Falar(des, false); return; } }
         pedeEm = Stopwatch.GetTimestamp();
-        vez++; Capa.Vez++; Desenho.Vez++; conversando = false; pedida = frase;
+        vez++; Capa.Vez++; Desenho.Vez++; conversando = false; pedida = frase; if (Equipe.Frente != null) { Equipe.Frente = null; pensando = false; } // o que estava na barrinha continua andando no cartão
         if (pessoal == null && Regex.IsMatch(Cerebro.Limpa(frase), @"^(k{3,}|(ha){2,}h?|(he){2,}h?|(rs){2,})$")) { Muda("repouso"); Ri(4); return; }
-        Acao ctx = pessoal ?? Comando.EmSequencia(Comando.Direto(Jeito.Prepara(frase))); // vários pedidos numa frase vêm antes de tudo
+        Acao ctx = pessoal ?? Equipe.Entendido(Acerta.Frase(frase)) ?? Comando.EmSequencia(Comando.Direto(Jeito.Prepara(frase))); // vários pedidos numa frase vêm antes de tudo
         if (ctx == null && (PedeFechar(frase) || Continua(frase, out ctx))) return;
         Acao a = ctx ?? Cerebro.Pedido(frase); Cuida(a);
+        if (ctx == null && !(porVoz && Cerebro.NaoEComigo(frase))) { Acao dec = Decisao.Entende(frase, a, DateTime.Now); if (dec != null && dec.Tipo == "decisao") { PesquisaDecisao(frase, a); return; } if (dec != null) a = dec; } // o fio de uma decisão (Outras.cs)
         if (!a.Tipo.StartsWith("atalho-")) AnotaParaCorrigir(frase, a);
         if (ctx == null && a.Tipo != "youtube-tela" && a.Tipo != "clicar" && a.Tipo != "tela-midia" && a.Tipo != "video" && !a.EsperaNome)
         {
@@ -488,10 +490,18 @@ public partial class Iris : Window
             IntPtr h;
             if (tela != null && Clica.YoutubeNaFrente(out h)) a = tela;
         }
-        if (a.Tipo == "desconhecido" || a.Tipo == "nao-achei" || a.Tipo == "precisa-claude") { if (porVoz && Cerebro.NaoEComigo(frase, sessao && Papo.Tipo(frase) == "")) { Quieta(); return; } BotaoOuIa(frase, a); return; }
+        if (a.Tipo == "desconhecido" || a.Tipo == "nao-achei" || a.Tipo == "precisa-claude") { if (porVoz && Cerebro.NaoEComigo(frase, sessao && Papo.Tipo(frase) == "")) { Quieta(); return; } Acao sei = Aprende.Sabe(frase); if (sei != null) { Voz.Anota("aprendido: " + sei.Tipo); Executa(sei); return; } BotaoOuIa(frase, a); return; }
         if (a.Pergunta == "?") { Prepara(a); return; } if (a.Pergunta != null) { esperando = a; pergunta.Text = a.Pergunta; Muda("pedido"); return; }
         Executa(a);
     }
+    // “E se eu fizer isso só pros novos?”: junta com o que ele vinha dizendo, mostra o que entendeu e pesquisa a ideia inteira.
+    async void PesquisaDecisao(string frase, Acao a)
+    {
+        int meu = vez; pensando = true; foreach (var tv in Equipe.Andando()) if (tv.A != null && tv.A.Tipo == "investiga" && tv.A.Num == Fiada) tv.Parar = true; // ele completou a ideia: a pesquisa de antes não serve mais
+        Muda("aviso", "Juntando o que você disse…"); string entendi = null, pergunta = null; bool mesmo = await Task.Run(() => Decisao.Junta(out entendi, out pergunta)); if (meu != vez) return; pensando = false; if (!mesmo) { BotaoOuIa(frase, a); return; }
+        demora = 6; Muda("aviso", entendi + ". Vou pesquisar."); Falar(entendi + ". Vou pesquisar.", false); await Task.Delay(2400); if (meu != vez) return; Executa(new Acao { Tipo = "investiga", Alvo = pergunta, Num = Fiada });
+    }
+    const int Fiada = 7;
     async void Prepara(Acao a)
     {
         int meu = vez; pensando = true; Muda("aviso", "Deixa eu ver…"); string q; try { q = await Task.Run(() => Pc.Pergunta(a)); } catch (Exception e) { q = "!Não consegui: " + e.Message; } if (meu != vez) return; pensando = false;
@@ -575,10 +585,11 @@ public partial class Iris : Window
     async void PedeIa(string frase, Acao a)
     {
         int meu = vez; if (!Ia.Acordada) { conversando = true; pensando = true; Muda("aviso", "Acordando a cabeça…"); } bool tem = await Task.Run(() => Ia.Ligada()); if (meu != vez) return; if (!tem && Papo.Tipo(frase) != "" && Papo.SemIa(frase) != null) { conversando = false; pensando = false; Muda("aberta"); Fala(Papo.SemIa(frase)); Desenha(); return; } if (!tem) { Caderno.Anota(frase, "sem a IA ligada, não entendi"); conversando = false; pensando = false; Executa(a); return; }
-        conversando = true; videosIa = null; feito = ""; feitaIa = null; pensando = true; Muda("aviso", Raciocinio.Dificil(frase) ? "Essa é das difíceis. Pensando com calma…" : "Pensando…"); string r;
+        conversando = true; videosIa = null; feito = ""; feitaIa = null; quantasIa = 0; pensando = true; Muda("aviso", Raciocinio.Dificil(frase) ? "Essa é das difíceis. Pensando com calma…" : "Pensando…"); string r;
         try { r = await Ia.Conversa(frase, Realiza, () => meu != vez, porVoz && !Cerebro.ChamaPeloNome(frase)); } catch (Exception e) { r = e is System.Net.WebException || e.InnerException is System.Net.WebException ? "Não consegui: estou sem internet, ou o site não respondeu." : "Não consegui: " + e.Message; }
         if (meu != vez) return; conversando = false; pensando = false;
         if (feito == "" && Ia.Ignorou(r)) { if (porVoz && !Cerebro.ChamaPeloNome(frase)) Quieta(); else { Muda("aberta"); Fala("Não entendi direito. Pode repetir?"); Desenha(); } return; }
+        if (quantasIa == 1 && feitaIa != null) { string ap = Aprende.Repara(frase, feitaIa, r); if (ap != "") { Voz.Anota("aprendi: " + frase); if (Confirmacao(r)) { Caderno.Anota(frase, "a IA fez " + feito + ", e aprendi: " + r); pedida = frase; Lembra(r); r = r.TrimEnd() + " " + ap; ultimaVez = DateTime.Now; ultimaAcao = feitaIa; if (videosIa == null && linksAgora == null) { curto = false; Muda("aviso", r); Falar(ap, false); return; } } } }
         if (!Confirmacao(r) || feito == "") Falar(r, false);
         Caderno.Anota(frase, (feito == "" ? "a IA só respondeu: " : "a IA fez " + feito + ": ") + r); pedida = frase; Lembra(r); ultimaVez = DateTime.Now; ultimaAcao = feitaIa;
         if (feito == "janelas" && telas != null) return; if (feito == "agente") { pensando = Agente.Ativo; return; } // a tarefa segue sozinha na tela
@@ -589,7 +600,7 @@ public partial class Iris : Window
         if (videosIa != null && videosIa.Count > 3) { MostraVideosPedidos(videosIa); ultimaAcao = new Acao { Tipo = "videos", Num = videosIa.Count }; return; }
         Muda("aberta"); if (videosIa != null) PoeVideos(videosIa); Fala(r); if (linksAgora != null) { PoeLinks(linksAgora); linksAgora = null; } Desenha();
     }
-    Acao feitaIa; // o que a IA fez por último: “mais um pouco” continua dali
+    int quantasIa; Acao feitaIa; // o que a IA fez por último: “mais um pouco” continua dali
     async Task<string> Realiza(Acao a)
     {
         int meu = vez; Cuida(a);
@@ -605,28 +616,16 @@ public partial class Iris : Window
             if (a.Tipo == "videos")
             {
                 if (!Cerebro.Dados.PodeVerYoutube) { Cerebro.Dados.PodeVerYoutube = true; Cerebro.Salva(); } // só chega aqui depois do "Pode"
-                var l = await Task.Run(() => Youtube.Recomenda(Math.Max(1, a.Num), a.Alvo)); if (l.Count == 0) return Youtube.Motivo; videosIa = l; r = "Mostrei na tela " + l.Count + " vídeos escolhidos pelos gostos da pessoa.";
+                var l = await Task.Run(() => Youtube.Recomenda(Math.Max(1, a.Num), a.Alvo)); if (l.Count == 0) return Youtube.Motivo; videosIa = l; r = "Mostrei na tela " + l.Count + " vídeos escolhidos pelos gostos da pessoa." + (Youtube.Frase == "" ? "" : " " + Youtube.Frase);
             }
             else r = await Acontece(a);
             if (Comando.Falhou(r)) return "FALHOU: " + r; // só conta como feito o que aconteceu
-            feito = a.Tipo; feitaIa = a; return r == "" ? "Feito." : r;
+            feito = a.Tipo; feitaIa = a; quantasIa++; Mapa.Passa(pedida, a, porVoz, true); return r == "" ? "Feito." : r;
         }
         catch (Exception e) { return "Não consegui: " + e.Message; }
     }
     // Pesquisa: busca na internet, a IA do PC resume e o painel mostra os links para estudar.
     List<Achado> linksAgora;
-    async Task<string> Estuda(Acao a)
-    {
-        bool cursos = a.Tipo == "cursos"; pensando = true; Muda("aviso", (cursos ? "Procurando cursos de " : "Pesquisando ") + a.Alvo + "…");
-        try
-        {
-            string q = cursos ? "curso " + a.Alvo : a.Alvo; var l = await Task.Run(() => { try { return Busca.Procura(q, 6); } catch (Exception) { return new List<Achado>(); } });
-            if (l.Count == 0) return "Não consegui pesquisar agora. Confere a internet e me pede de novo.";
-            aviso.Text = "Lendo o que achei…"; Desenha(); string al = a.Alvo; string res = await Task.Run(() => Busca.Resume(al, l, cursos));
-            linksAgora = l; return (res ?? (cursos ? "Achei estes cursos de " + a.Alvo + "." : "Achei estes links sobre " + a.Alvo + ".")) + " Clica num link para abrir.";
-        }
-        finally { pensando = false; }
-    }
     void PoeLinks(List<Achado> l)
     {
         var p = N<StackPanel>("links"); p.Children.Clear(); p.Visibility = V(l != null && l.Count > 0); if (l == null) return;
@@ -647,7 +646,9 @@ public partial class Iris : Window
     }
     async Task<string> Acontece(Acao a)
     {
-        if (a is Varios) return await FazVarios((Varios)a);
+        if (a is Varios) return ((Varios)a).Juntos ? await FazJuntos((Varios)a) : await FazVarios((Varios)a);
+        if (Equipe.Serve(a) && rotina == null && !fazendoVarios) return await NaEquipe(a); // demorado: anda sozinho e não prende a Íris (Equipe.cs)
+        if (Equipe.Serve(a)) { pensando = true; Muda("aviso", Comeco(a)); try { var tr = new Trabalho { A = a, Pedido = pedida }; string conv = Ia.Ultimas(6); string rs = await Task.Run(() => FazTrabalho(a, conv, tr)); linksAgora = tr.Links as List<Achado>; return rs; } finally { pensando = false; } } // dentro de uma sequência, o próximo passo espera este
         if (a.Tipo == "atalho-rotina")
         {
             using (var fonte = new CancellationTokenSource())
@@ -681,6 +682,7 @@ public partial class Iris : Window
             if (video) { pensando = true; Muda("aviso", "Procurando o vídeo…"); }
             try { string rv = await Task.Run(() => Cerebro.Faz(a)); return quem == vez ? rv : ""; } finally { if (quem == vez && video) pensando = false; }
         }
+        if (a.Tipo == "outra-ia") { int qi = vez; pensando = true; Muda("aviso", Outras.Aviso(a)); try { string ri = await Task.Run(() => Outras.Faz(a)); return qi == vez ? ri : ""; } finally { if (qi == vez) pensando = false; } }
         string novo = await Novos(a); if (novo != null) return novo;
         if (a.Tipo == "foco") { focoTotal = TimeSpan.FromMinutes(a.Num); focoFim = DateTime.Now + focoTotal; foco = true; return "Foco de " + a.Num + " minutos."; }
         if (a.Tipo == "vida")
@@ -704,7 +706,7 @@ public partial class Iris : Window
         if (a.Tipo == "painel") { Aparece(); if (Modo != "aberta") Muda("aberta"); abertaPelaVoz = false; AbreGuia(a.Alvo != "" ? a.Alvo : "Meu dia"); Desenha(); return ""; } // pedido de propósito: não fecha sozinho
         if (a.Tipo == "painel-fecha") { Muda("repouso"); return ""; }
         if (a.Tipo == "dividir") { pensando = true; Muda("aviso", "Dividindo a tela…"); try { var dp = a.Alvo.Split('|'); return await Task.Run(() => Divide.Faz(dp[0], dp.Length > 1 ? dp[1] : "")); } finally { pensando = false; } }
-        if (a.Tipo == "investiga") return await Investiga(a); if (a.Tipo == "estudar" || a.Tipo == "cursos") return await Estuda(a);
+        
         if (a.Tipo == "blender") return await Modela(a);
         if (Pc.Sabe(a.Tipo)) { bool espera = a.Tipo == "internet" || a.Tipo == "clicar"; if (espera) { pensando = true; Muda("aviso", a.Tipo == "internet" ? "Medindo a internet…" : a.Tipo == "pular-anuncio" ? "Procurando o “Pular”…" : "Procurando na página…"); } int meu = vez; string t = await Task.Run(() => Pc.Faz(a, x => Dispatcher.BeginInvoke(new Action(delegate { if (meu == vez && pensando) { aviso.Text = x; Desenha(); } })))); if (espera) pensando = false; return meu == vez ? t : ""; }
         if (a.Tipo.StartsWith("canal-"))
@@ -716,11 +718,15 @@ public partial class Iris : Window
             return Youtube.Esquece(a.Alvo);
         }
         if (a.Tipo.StartsWith("memoria-")) return Memoria.Faz(a);
+        if (a.Tipo == "video-escolhe") // “coloca um vídeo pra mim”: escolhe pelo gosto dele e já toca
+        {
+            if (!Cerebro.Dados.PodeVerYoutube) { Cerebro.Dados.PodeVerYoutube = true; Cerebro.Salva(); } pensando = true; Muda("aviso", "Vendo o que você assiste…"); int mv = vez; List<Video> le; try { string de = a.Alvo; le = await Task.Run(() => Youtube.Recomenda(6, de == "" ? null : de)); } finally { if (mv == vez) pensando = false; } if (mv != vez) return ""; if (le.Count == 0) return Youtube.Motivo; var ve = le[0]; Gostos.MarcaVideo(ve, 1); Cerebro.Navega("https://www.youtube.com/watch?v=" + ve.Id); return "Coloquei “" + Gostos.Curto(ve.Titulo) + "”" + (string.IsNullOrEmpty(ve.Motivo) ? "." : ": " + char.ToLower(ve.Motivo[0]) + ve.Motivo.Substring(1) + ".");
+        }
         if (a.Tipo == "video-abre") { var lv = Youtube.Ultimos; int iv = a.Num == -1 ? lv.Count - 1 : a.Num - 1; if (iv < 0 || iv >= lv.Count) return "Só tenho " + lv.Count + " vídeos na lista."; AbreVideo(lv[iv]); return ""; }
         if (a.Tipo.StartsWith("gosto-"))
         {
-            string fx = faixaAtual; if (a.Tipo == "gosto-musica" && !tocando) fx = ""; if (a.Tipo == "gosto-musica" && fx == "") fx = await Task.Run(() => { string at = Gostos.ArtistaTocando(); return at == "" ? "" : "|" + at; }); bool dg = a.Tipo == "gosto-toca", troca = a.Tipo == "gosto-musica" && a.Alvo.StartsWith("troca|"); if (dg || troca) { pensando = true; Muda("aviso", "Escolhendo uma música para você…"); }
-            string rg; try { rg = await Task.Run(() => Gostos.Faz(a, fx)); if (troca && rg.StartsWith("Anotado")) { string ou = await Task.Run(() => Gostos.Faz(new Acao { Tipo = "gosto-toca" }, "")); if (ou.StartsWith("Tocando")) { rg += " " + ou; dg = true; } else { await ComandaMusica("proxima"); rg += " Passei para a próxima."; dg = true; } } if (dg && (rg.StartsWith("Tocando") || troca)) rg = await Confere(rg); } finally { if (dg || troca) pensando = false; }
+            string fx = faixaAtual; if (a.Tipo == "gosto-musica" && !tocando) fx = ""; if (a.Tipo == "gosto-musica" && fx == "") fx = await Task.Run(() => { string at = Gostos.ArtistaTocando(); return at == "" ? "" : "|" + at; }); bool dg = a.Tipo == "gosto-toca", troca = a.Tipo == "gosto-musica" && a.Alvo.StartsWith("troca|"); if (dg || troca) { pensando = true; Muda("aviso", "Escolhendo pelo seu gosto…"); }
+            string rg; try { rg = await Task.Run(() => Gostos.Faz(a, fx)); if (troca && rg.StartsWith("Anotado")) { string ou = await Task.Run(() => Gostos.Faz(new Acao { Tipo = "gosto-toca" }, "")); if (ou.StartsWith("Tocando")) { rg += " " + ou; dg = true; } else { await ComandaMusica("proxima"); rg += " Passei para a próxima."; dg = true; } } if (dg && (rg.StartsWith("Tocando") || troca)) rg = await Confere(rg); if (a.Tipo == "gosto-toca" && rg.StartsWith("Tocando")) rg += Gostos.Motivo(); } finally { if (dg || troca) pensando = false; }
             if (a.Tipo == "gosto-musica" && !troca && a.Num < 0 && rg.StartsWith("Anotado")) await ComandaMusica("proxima"); if (a.Tipo == "gosto-video" && a.Num < 0 && rg.StartsWith("Anotado")) { Video sai = Youtube.Ultimos[-a.Num - 1]; await Task.Run(() => Youtube.Troca(sai)); if (guiaAberta == "Vídeos") MostraVideos(); } return rg;
         }
         if (a.Tipo == "wifi-on" || a.Tipo == "wifi-off") return await Mais.WiFi(a.Tipo == "wifi-on");
@@ -742,25 +748,26 @@ public partial class Iris : Window
     void Responde(bool sim) { if (permissao != null) { var p = permissao; permissao = null; Muda("repouso"); p.TrySetResult(sim); return; } Acao a = esperando; esperando = null; Muda("repouso"); if (sim && a != null) Executa(a); }
     async void Executa(Acao a)
     {
-        if (Delicado(a) || a.Pergunta != null) antesDelicado = true;
+        if (Delicado(a) || a.Pergunta != null) antesDelicado = true; int minha = vez; var junto = Equipe.Rapido(a, pedida); if (junto != null) CartaoEquipe.Abre(junto);
         string r;
         try
         {
             if (a.Tipo == "videos")
             {
                 if (!Cerebro.Dados.PodeVerYoutube) { Cerebro.Dados.PodeVerYoutube = true; Cerebro.Salva(); } // só chega aqui depois do "Pode"
-                pensando = true; Muda("aviso", "Procurando vídeos para você."); var l = await Task.Run(() => Youtube.Recomenda(a.Num, a.Alvo));
-                pensando = false; if (l.Count == 0) r = Youtube.Motivo; else { Lembra("Mostrei " + l.Count + " vídeos novos."); MostraVideosPedidos(l); ultimaAcao = a; ultimaVez = DateTime.Now; return; }
+                pensando = true; Muda("aviso", "Vendo o que você assiste…"); var l = await Task.Run(() => Youtube.Recomenda(a.Num, a.Alvo));
+                pensando = false; if (l.Count == 0) r = Youtube.Motivo; else { Equipe.Feito(junto, ""); string fv = Youtube.Frase; Lembra("Mostrei " + l.Count + " vídeos novos." + (fv == "" ? "" : " " + fv)); MostraVideosPedidos(l); if (fv != "") { if (telas != null) telas.Diz(fv); Falar(fv, false); } ultimaAcao = a; ultimaVez = DateTime.Now; return; }
             }
             else { espera = Cena.DeEspera(a.Tipo, a.Alvo); r = await Acontece(a); }
         }
         catch (Exception e) { r = e is System.Net.WebException || e.InnerException is System.Net.WebException ? "Não consegui: estou sem internet, ou o site não respondeu." : "Não consegui: " + e.Message; }
+        Equipe.Feito(junto, r); if (minha != vez && r == "" && publicar == null) return; // ele já pediu outra coisa: não mistura o assunto
         Anima(Cena.DoFeito(a.Tipo, a.Alvo, r));
         if (a.Tipo.StartsWith("atalho-")) { pedida = null; fraseCorrigivel = null; ultimaAcao = null; }
         else { if (a.Tipo != "repete-fala" && a.Tipo != "cala" && !string.IsNullOrEmpty(r)) ultimaDita = r; Guarda(pedida, a, r); Lembra(Lugar.Reservado(a) ? (r == "" ? "" : "Respondi sobre o que estava na tela dele (o conteúdo não fica guardado).") : a.Tipo == "email" || a.Tipo.StartsWith("email-") ? (r == "" ? "" : "Cuidei do seu e-mail (o conteúdo não fica guardado).") : r); }
         if (publicar != null) { esperando = publicar; publicar = null; pergunta.Text = (a is Varios && r != "" && r != "Pronto." ? r + "\n" : "") + esperando.Pergunta; Muda("pedido"); return; } // escreveu o comentário e agora espera o "pode"
         if (r == "") return;
-        if (Visivel(a.Tipo) && Confirmacao(r)) { Volta(); return; } // 20/12/2026: o que dá para ver na tela não precisa de "pronto, cliquei"
+        if (Visivel(a.Tipo) && Confirmacao(r) && !(a is Varios && ((Varios)a).Juntos)) { Volta(); return; } // 20/12/2026: o que dá para ver na tela não precisa de "pronto, cliquei"
         if (!Confirmacao(r) && !Lugar.Reservado(a) && !a.Tipo.StartsWith("email")) Falar(r, false);
         if (Modo != "aberta" && Cartao(a, r)) return;
         bool fica = a.Tipo == "desconhecido" || a.Tipo == "nao-achei" || a.Tipo == "precisa-claude" || a.Tipo == "tarefa" || a.Tipo == "resumo" || a.Tipo == "tempo" || a.Tipo == "tempo-papo" || a.Tipo == "tempo-em" || a.Tipo == "estudar" || a.Tipo == "investiga" || a.Tipo == "cursos" || a.Tipo == "blender" || a.Tipo == "ajuda" || a.Tipo == "lembretes" || a.Tipo == "memoria-lista" || a.Tipo == "memoria-conversas" || a.Tipo == "gosto-lista"; if (r.Length > 92 && Modo != "aberta") Muda("aberta");
@@ -859,6 +866,7 @@ public partial class Iris : Window
             var o = await Ouvido.Escuta(peloNome && vez == 0 ? Chamado.Durou + 2.2 : 0); if (meu != escutaN) return; if (o.Erro != null) { erro = o.Erro; break; } if (o.Silencio) break;
             if (peloNome && vez == 0 && o.Texto != "")
             {
+                if (NomeComSom.Acordou && !NomeDela.IsMatch(o.Texto)) o.Texto = NomeComSom.Texto.Length >= o.Texto.Length - 6 ? NomeComSom.Texto : "Íris, " + o.Texto; // com som tocando, quem ouviu o nome já conferiu duas vezes
                 var nm = NomeDela.Match(o.Texto);
                 if (!nm.Success && !Ouvido.TemAntes) { } // sem o som de antes, o ouvido começa depois do nome: o texto já é o pedido
                 else if (!nm.Success) { Cala(); Caderno.Anota(o.Texto, "acordei pelo nome, mas não ouvi “Íris”: voltei a dormir"); if (Modo == "ouvindo") Muda("repouso"); return; } // alarme falso: ela volta quieta
@@ -896,6 +904,7 @@ public partial class Iris : Window
     // ---------- a cada segundo ----------
     bool vigiaEmail;
     DateTime carteiro = DateTime.Now; // o primeiro olhar é um minuto depois de abrir
+    DateTime adiantei;
     async void Pulso()
     {
         bool cheia = TelaCheia(); if (cheia && Visibility == Visibility.Visible && Modo != "aberta" && Modo != "ouvindo" && Modo != "pedido") Visibility = Visibility.Hidden; else if (!cheia && Visibility != Visibility.Visible) Visibility = Visibility.Visible;
@@ -903,6 +912,11 @@ public partial class Iris : Window
         if (galaxia == null && descanso == null && telas == null && !cheia && !Reuniao && !tocando && !Cerebro.Dados.NaoGalaxiaSozinha && Modo == "repouso" && !escutando && !pensando && Environment.GetEnvironmentVariable("IRIS_SEM_BARRA") == null && Ocioso() >= 600) AbreGalaxia(false); // 10 min parado, sem música nem vídeo tocando
         // Lembrete: espera ele estar no computador e fora da tela cheia, para o aviso único não passar batido.
         if (Livre && telas == null && !cheia && !conversando && !Reuniao && Presente()) { string lb = Agenda.Vencido(); if (lb != null) { System.Media.SystemSounds.Exclamation.Play(); Aparece(); demora = 20; Muda("aviso", lb); Anima("sino"); return; } }
+        if (Cerebro.Dados.SeAdianta && (DateTime.Now - adiantei).TotalSeconds > 60 && Livre && Modo == "repouso" && telas == null && !cheia && !conversando && !Reuniao && !foco && Presente()) // só com o sim dele (Aprende.cs)
+        {
+            adiantei = DateTime.Now; var sug = Aprende.Sugere(DateTime.Now); if (sug != null) { Aparece(); pedida = Regex.Match(sug.Pergunta, "“(.*?)”").Groups[1].Value; esperando = sug; pergunta.Text = sug.Pergunta; Muda("pedido"); return; }
+            string bm = await Task.Run(() => Aprende.BaseMudou()); if (bm != null) { LigaEquipe(); var ab = new Acao { Tipo = "base", Alvo = "=" + bm + "|" }; var tb = Equipe.Comeca(ab, "arruma de novo " + System.IO.Path.GetFileNameWithoutExtension(bm), "Arrumando a base que mudou…", x => FazTrabalho(ab, "", x)); tb.Aviso = "“" + System.IO.Path.GetFileName(bm) + "” mudou. Já deixei uma cópia arrumada: diga “mostra a planilha”."; }
+        }
         if ((DateTime.Now - carteiro).TotalSeconds > 60) { carteiro = DateTime.Now; bool longe = Ocioso() >= 300; var tc = Task.Run(() => { try { string rc = Carteiro.Trabalha(DateTime.Now, longe); if (rc != null) Voz.Anota("carteiro: " + rc); } catch (Exception) { } }); }
         if (!vigiaEmail) { vigiaEmail = true; var ve = Task.Run(() => Correio.Vigia()); }
         if (Livre && telas == null && !cheia && !conversando && !Reuniao && !foco && Presente()) { string em = Correio.Novidade(); if (em != null) { Aparece(); demora = 8; Muda("aviso", em); return; } } // e-mail importante: aviso discreto, sem som

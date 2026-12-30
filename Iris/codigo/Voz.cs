@@ -33,7 +33,9 @@ public static class Voz
         if (PedidoOuLicao.IsMatch(f) && ComoCoisa.IsMatch(f)) return false;
         return Outro.IsMatch(f);
     }
-    static double picoRef; static int picoN;
+    // Dois volumes de referência: com música tocando ele fala mais alto, e isso não pode fazer a voz normal dele parecer "de fundo" depois que a música para.
+    static readonly double[] refs = new double[2]; static readonly int[] vezes = new int[2]; static int Com { get { var m = Ouvido.Ultima; return m != null && m.ComSom ? 1 : 0; } }
+    static double picoRef { get { return refs[Com]; } set { refs[Com] = value; } } static int picoN { get { return vezes[Com]; } set { vezes[Com] = value; } }
     // null: é com ela. Senão, o motivo de ignorar.
     public static string NaoEraComigo(string texto, double pico, bool entendeu)
     {
