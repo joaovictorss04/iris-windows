@@ -1,0 +1,26 @@
+﻿A ÍRIS ESTÁ EM BETA. NÃO É UM PRODUTO PRONTO.
+
+Ela foi testada em poucos computadores. Antes de continuar, saiba:
+
+  •  Ela pode entender errado, clicar no lugar errado, travar ou nem abrir no seu PC.
+  •  Salve o que estiver aberto antes de testar.
+  •  Não use em nada importante por enquanto.
+  •  O antivírus pode reclamar: ela lê a tela, move o mouse e usa o teclado.
+
+O QUE FICA NO SEU COMPUTADOR
+
+O áudio da sua voz, a memória das conversas e a IA local não saem do seu computador. Clima, pesquisa, vídeos e música usam a internet. A lista completa está no README do projeto.
+
+QUEBROU?
+
+Conte o que aconteceu: https://github.com/joaovictorss04/iris-windows/issues
+
+LICENÇA (MIT)
+
+Copyright (c) 2026 João Victor da Silva
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

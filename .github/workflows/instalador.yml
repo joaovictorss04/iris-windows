@@ -1,0 +1,59 @@
+# Monta o Instalar-Iris.exe a partir do código e prova num Windows limpo.
+name: Instalador
+on:
+  push:
+    paths: ['Iris/**', 'instalador/**', '.github/workflows/instalador.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: instalador-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  montar:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar o Iris.exe
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File Iris\codigo\montar.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          (Get-Item Iris\Iris.exe).Length
+      - name: Montar o instalador
+        shell: powershell
+        run: |
+          curl.exe -sSL --fail --retry 3 -o inno.zip https://api.nuget.org/v3-flatcontainer/tools.innosetup/6.7.3/tools.innosetup.6.7.3.nupkg
+          if ((Get-FileHash inno.zip).Hash -ne 'f780898e402ff80612cc8d9fcb8c6e02932bd1cb4c900ffdaa31f9341cfb49f4') { throw 'O Inno Setup veio diferente do esperado.' }
+          Expand-Archive inno.zip inno
+          .\inno\tools\ISCC.exe /Qp instalador\iris.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-FileHash instalador\saida\Instalar-Iris.exe | Format-List Hash, Path
+      - name: Passar no Microsoft Defender
+        shell: powershell
+        continue-on-error: true
+        run: |
+          $d = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe", "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1
+          & $d.FullName -SignatureUpdate | Select-Object -Last 2
+          foreach ($f in 'Iris\Iris.exe', 'instalador\saida\Instalar-Iris.exe') { & $d.FullName -Scan -ScanType 3 -File (Resolve-Path $f).Path -DisableRemediation; "$f -> $LASTEXITCODE (0: nada encontrado, 2: detectou)" }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with: { name: Instalar-Iris, path: instalador/saida/Instalar-Iris.exe, if-no-files-found: error }
+  provar:
+    needs: montar
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { etapa: [telas, voz, ia, codigo] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Instalar-Iris }
+      - name: Provar
+        shell: powershell
+        run: .\instalador\provar.ps1 -Etapa ${{ matrix.etapa }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'provas-${{ matrix.etapa }}', path: fotos }

@@ -7,3 +7,5 @@
 /previas-iris/build/
 # Arquivo solto do Chrome.
 overrides.json
+
+/instalador/saida/
