@@ -4,7 +4,12 @@
 
 ![A Íris ouvindo um pedido](imagens/ouvindo.png)
 
-> **Beta.** Foi feita e usada num único computador. Vai falhar em coisas que eu não vi, e é por isso que o código está aberto: [conte o que quebrou](../../issues/new).
+> [!WARNING]
+> **A Íris está em beta. Não é um produto pronto.**
+>
+> Ela foi testada num único computador. Pode entender errado, clicar no lugar errado, travar ou nem abrir no seu PC. Antes de testar, salve o que estiver aberto, e não a use em nada importante por enquanto.
+>
+> Quebrou? [Conte o que aconteceu](../../issues/new). É assim que ela melhora.
 
 ## Instalar
 
@@ -12,7 +17,7 @@ Precisa de **Windows 10 ou 11 de 64 bits**. O resto o instalador baixa, pergunta
 
 1. [Baixe o ZIP](../../archive/refs/heads/main.zip) e extraia numa pasta.
 2. Dê dois cliques em **`INSTALAR.cmd`**.
-3. Responda às perguntas. Quando terminar, olhe para o topo da tela.
+3. Leia o aviso de beta, confirme e responda às perguntas. Quando terminar, olhe para o topo da tela.
 
 O instalador monta o programa na hora, a partir do código, com o compilador que já vem no Windows. Você escolhe até onde ir:
 

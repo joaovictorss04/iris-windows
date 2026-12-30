@@ -1,6 +1,6 @@
 ﻿# Instala a Íris do zero, perguntando antes de cada download. É o que o INSTALAR.cmd roda.
 #   -SoBasico    só o programa, sem baixar nada (você escreve os pedidos ou usa a fala do Windows)
-#   -Tudo        instala tudo sem perguntar: programa, Whisper e IA local (cerca de 8 GB no total)
+#   -Tudo        instala tudo sem perguntar (só mostra o aviso de beta): programa, Whisper e IA local (cerca de 8 GB no total)
 #   -Conferir    não muda nada: só mostra o que já está pronto e o que falta
 param([switch]$SoBasico, [switch]$Tudo, [switch]$Conferir)
 $ErrorActionPreference = 'Stop'
@@ -63,6 +63,17 @@ if ($Conferir) {
   Situacao ([bool](PegaServidor)) 'llama.cpp'
   Situacao (-not ($pecas | Where-Object { -not (Pronta $_) })) 'modelo Qwen3-VL 8B'
   return
+}
+
+Titulo 'Antes de instalar: a Íris está em BETA'
+'Ela não é um produto pronto e foi testada num único computador.'
+'  - Pode entender errado, clicar no lugar errado, travar ou nem abrir no seu PC.'
+'  - Salve o que estiver aberto antes de testar.'
+'  - Não use em nada importante por enquanto.'
+'Para contar o que quebrou: https://github.com/joaovictorss04/iris-windows/issues'
+if (-not $Tudo) {
+  ''
+  if ((Read-Host 'Entendi que é uma beta e quero instalar [s/N]') -notmatch '^\s*(s|sim|y)\s*$') { 'Tudo bem. Nada foi instalado.'; return }
 }
 
 Titulo '1 de 3: o programa'
