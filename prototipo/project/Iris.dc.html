@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Íris, como ela está hoje</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..600&display=swap">
+<style>
+body{margin:0}
+a{color:#f8edd6}a:hover{color:#fff}
+.ir{font-family:'Hanken Grotesk',system-ui,sans-serif;color:#f8edd6;font-size:16px}
+.ir button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.ir button:focus-visible{outline:2px solid #e8a283;outline-offset:3px}
+.ir .olho{display:block;background:#fff;border-radius:99px;transition:width .18s,height .18s,border-radius .18s}
+.ir .ri{animation:ginga .5s ease-in-out infinite alternate}
+.ir .espia{animation:susto .5s ease-out}
+.ir .app{transition:transform .16s ease-out;transform-origin:50% 90%}
+.ir .app:hover{transform:scale(1.16)}
+.ir .jan{transition:outline-color .15s;outline:3px solid transparent;outline-offset:6px}
+.ir .jan:hover{outline-color:#db8057}
+.ir .teste:hover{background:rgba(248,237,214,.16)}
+@keyframes ginga{from{transform:translateX(-7px) rotate(-7deg)}to{transform:translateX(7px) rotate(7deg)}}
+@keyframes susto{0%{transform:translateY(0) scale(1)}30%{transform:translateY(-4px) scale(1.2)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.ir *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="ir" ref="{{ raiz }}" style="position: relative; width: 1440px; height: 810px; overflow: hidden; background: #2e251a; user-select: none">
+  <img src="/_blob/3da94021f23b5e6aed818dabc3b46edb" alt="" draggable="false" style="position: absolute; left: 0; top: 0; width: 1440px; height: 810px; object-fit: cover">
+
+  <sc-if value="{{ naMesa }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: {{ barraX }}px; top: 0; width: {{ barraW }}px; height: {{ barraH }}px; background: #000; border-radius: 0 0 22px 22px; transition: left .3s cubic-bezier(.2,.8,.2,1), width .3s cubic-bezier(.2,.8,.2,1), height .3s cubic-bezier(.2,.8,.2,1)">
+      <svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true" style="position: absolute; left: -13px; top: 0"><path d="M0 0H13V14V13A13 13 0 0 0 0 0Z" fill="#000"></path></svg>
+      <svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true" style="position: absolute; right: -13px; top: 0"><path d="M13 0H0V14V13A13 13 0 0 1 13 0Z" fill="#000"></path></svg>
+      <button onClick="{{ abrir }}" aria-label="Íris: mostrar as janelas abertas" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: {{ ladoOlhos }}; gap: 20px; box-sizing: border-box; padding: 0 {{ folga }}px">
+        <span ref="{{ olhos }}" style="display: block; flex: none"><span class="{{ jeito }}" style="display: flex; align-items: center; gap: 16px; height: 22px"><span class="olho" style="width: {{ oeW }}px; height: {{ oeH }}px"></span><span class="olho" style="width: {{ odW }}px; height: {{ odH }}px"></span></span></span>
+        <sc-if value="{{ temFala }}" hint-placeholder-val="{{ false }}"><span role="status" style="text-align: left; line-height: 1.3; font-weight: 600">{{ fala }}</span></sc-if>
+      </button>
+    </div>
+    <sc-if value="{{ senha }}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; left: 540px; top: 270px; width: 360px; padding: 28px; box-sizing: border-box; border-radius: 22px; background: rgba(28,23,18,.9)"><div style="font-size: 20px; font-weight: 600; margin-bottom: 16px">Entrar no sistema</div><div style="height: 48px; border-radius: 12px; background: rgba(248,237,214,.12); display: flex; align-items: center; padding: 0 16px; letter-spacing: 5px">••••••••</div></div>
+    </sc-if>
+    <div style="position: absolute; left: 24px; bottom: 24px; display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 18px; background: rgba(28,23,18,.78)">
+      <sc-for list="{{ testes }}" as="t" hint-placeholder-count="4"><button class="teste" onClick="{{ t.faz }}" style="height: 40px; padding: 0 14px; border-radius: 10px; text-align: left">{{ t.nome }}</button></sc-for>
+    </div>
+    <div onMouseEnter="{{ chega }}" onMouseLeave="{{ sai }}" style="position: absolute; left: 400px; bottom: 0; width: 640px; height: {{ pegaH }}px">
+      <nav aria-label="Apps da Íris" style="position: absolute; left: 50%; bottom: {{ docaY }}px; transform: translateX(-50%); transition: bottom .24s ease-out; height: 54px; padding: 0 12px; display: flex; align-items: center; gap: 10px; border-radius: 17px; background: linear-gradient(180deg, rgba(255,250,240,.22), rgba(255,250,240,.08)), rgba(20,16,12,.18); backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); border: 1px solid rgba(255,255,255,.32); box-shadow: 0 6px 26px rgba(0,0,0,.38)">
+        <button class="app" aria-label="WhatsApp" onClick="{{ abreWhats }}" style="width: 36px; height: 36px"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#25d366"></rect><path d="M9 27l1.400-4.900A9.300 9.300 0 1 1 14 25.700z" fill="none" stroke="#fff" stroke-width="2.200" stroke-linejoin="round"></path><path d="M14.500 14.200c.5 4 3.300 6.800 7.300 7.300l.9-2.400-2.500-1.200-1.200 1c-1-.5-1.600-1.200-2-2.100l1-1.200-1.100-2.400z" fill="#fff"></path></svg></button>
+        <button class="app" aria-label="Claude" onClick="{{ abreClaude }}" style="width: 36px; height: 36px"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#d97757"></rect><path d="M18 7v22M7 18h22M10.200 10.200l15.600 15.600M25.800 10.200L10.200 25.800M13.600 7.900l8.800 20.200M28.100 13.600L7.900 22.400" stroke="#fff" stroke-width="2" stroke-linecap="round"></path></svg></button>
+        <button class="app" aria-label="ChatGPT" onClick="{{ abreGpt }}" style="width: 36px; height: 36px"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="2.200" stroke-linejoin="round" aria-hidden="true"><path d="M18 13l5-3a5.500 5.500 0 0 1 7.500 7.500l-1 1.500-11.500-6.500"></path><path d="M18 13l5-3a5.500 5.500 0 0 1 7.500 7.500l-1 1.500-11.500-6.500" transform="rotate(60 18 18)"></path><path d="M18 13l5-3a5.500 5.500 0 0 1 7.500 7.500l-1 1.500-11.500-6.500" transform="rotate(120 18 18)"></path><path d="M18 13l5-3a5.500 5.500 0 0 1 7.500 7.500l-1 1.500-11.500-6.500" transform="rotate(180 18 18)"></path><path d="M18 13l5-3a5.500 5.500 0 0 1 7.500 7.500l-1 1.500-11.500-6.500" transform="rotate(240 18 18)"></path><path d="M18 13l5-3a5.500 5.500 0 0 1 7.500 7.500l-1 1.500-11.500-6.500" transform="rotate(300 18 18)"></path></svg></button>
+      </nav>
+    </div>
+    <div aria-hidden="{{ barraFora }}" style="position: absolute; left: 0; right: 0; bottom: {{ winY }}px; height: 44px; transition: bottom .24s ease-out; background: #1c1611; display: flex; align-items: center; justify-content: flex-end; gap: 22px; padding: 0 22px; pointer-events: none; font-size: 14px"><span style="margin-right: auto">Barra do Windows</span><span>Microfone</span><span>POR</span><span>Rede</span><span>Som</span><span>{{ relogio }}</span></div>
+  </sc-if>
+
+  <sc-if value="{{ nasJanelas }}" hint-placeholder-val="{{ false }}">
+    <section aria-label="Janelas abertas" style="position: absolute; left: 36px; top: 20px; width: 1368px; height: 770px; border-radius: 28px; background: rgba(34,28,22,.86); border: 1px solid rgba(248,237,214,.16); box-sizing: border-box">
+      <div style="position: absolute; left: 13px; top: 53px; width: 82px; height: 662px; border-radius: 24px; background: #000">
+        <button onPointerDown="{{ pega }}" aria-label="{{ relogio }}. Arraste para esticar os números" style="position: absolute; left: 0; top: 22px; width: 82px; cursor: ns-resize; touch-action: none; display: flex; flex-direction: column; align-items: center; gap: 13px">
+          <sc-for list="{{ linhas }}" as="l" hint-placeholder-count="2"><span style="display: flex; gap: 7px; height: {{ alto }}px"><sc-for list="{{ l.n }}" as="n" hint-placeholder-count="2"><svg width="26" height="100%" viewBox="0 0 26 100" preserveAspectRatio="none" fill="none" stroke="#f8edd6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="overflow: visible" aria-hidden="true"><path d="{{ n.d }}" vector-effect="non-scaling-stroke"></path></svg></sc-for></span></sc-for>
+        </button>
+        <button onClick="{{ volta }}" aria-label="Fechar a tela das janelas" style="position: absolute; left: 0; top: 308px; width: 82px; height: 46px"><span ref="{{ olhos2 }}" style="display: flex; justify-content: center; gap: 11px"><span class="olho" style="width: 15px; height: 44px"></span><span class="olho" style="width: 15px; height: 44px"></span></span></button>
+        <div style="position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; line-height: 1.25; font-size: 13px"><div>{{ sem }}</div><div style="font-size: 15px; font-weight: 600">{{ dia }}</div></div>
+      </div>
+      <div style="position: absolute; left: 142px; top: 40px; width: 1170px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px 44px">
+        <sc-for list="{{ janelas }}" as="j" hint-placeholder-count="4"><div style="position: relative; height: 300px"><button class="jan" onClick="{{ j.vai }}" aria-label="Ir para {{ j.nome }}" style="position: absolute; inset: 0; width: 100%; border-radius: 12px; overflow: hidden; background: {{ j.fundo }}; display: flex; align-items: flex-end; text-align: left"><span style="padding: 20px; font-size: 22px; font-weight: 600; color: #fff">{{ j.nome }}</span></button><button onClick="{{ j.fecha }}" aria-label="Fechar {{ j.nome }}" style="position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; border-radius: 22px; color: #fff; font-size: 22px">×</button></div></sc-for>
+      </div>
+      <div role="status" style="position: absolute; left: 142px; right: 56px; bottom: 22px; text-align: center; font-weight: 600">{{ legenda }}</div>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"inicio":{"editor":"enum","options":["mesa","janelas"],"default":"mesa"},"$preview":{"width":1440,"height":810}}'>
+const N = { 0: 'M3 22C3 9 7 3 13 3S23 9 23 22V78C23 91 19 97 13 97S3 91 3 78Z', 1: 'M7 14L16 3V97', 2: 'M3 16C3 7 7 3 13 3S23 8 23 20C23 45 3 55 3 80V97H23', 3: 'M3 14C4 6 8 3 13 3S23 8 23 25 18 47 11 47C18 47 23 55 23 74S19 97 13 97 4 94 3 86', 4: 'M19 97V3L3 68H24', 5: 'M22 3H5V46C8 42 11 41 14 41C20 41 23 48 23 68S19 97 12 97C7 97 4 94 3 87', 6: 'M20 3C9 18 3 45 3 72C3 90 7 97 13 97S23 90 23 72 19 49 13 49 3 57 3 72', 7: 'M3 3H23C14 35 10 60 9 97', 8: 'M13 47C7 47 4 39 4 25S7 3 13 3 22 11 22 25 19 47 13 47C6 47 3 56 3 72S6 97 13 97 23 88 23 72 20 47 13 47Z', 9: 'M6 97C17 82 23 55 23 28C23 10 19 3 13 3S3 10 3 28 7 51 13 51 23 43 23 28' };
+const J = [['Projeto Estok', '#3b5568'], ['Instagram no navegador', '#8a4a5c'], ['Planilha do mês', '#4d6148'], ['Conversa do WhatsApp', '#3f5f57']];
+class Component extends DCLogic {
+  constructor(p) {
+    super(p); this.state = { tela: (p && p.inicio) || 'mesa', modo: 'repouso', fala: '', barra: false, alto: 112, agora: new Date(), fora: [], legenda: 'Arraste os números para esticar. Clique numa janela para ir até ela.' };
+    for (const k of ['raiz', 'olhos', 'olhos2']) this[k + 'Ref'] = (el) => { this['_' + k] = el; };
+  }
+  componentDidMount() {
+    this.rel = setInterval(() => this.setState({ agora: new Date() }), 5000);
+    this.move = (e) => { for (const o of [this._olhos, this._olhos2]) if (o) { const r = o.getBoundingClientRect(), x = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / 400)), y = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / 300)); o.style.transform = this.state.modo === 'senha' ? 'translate(11px,0)' : `translate(${x * 9}px,${y * 5}px)`; } if (this.puxa) this.setState({ alto: Math.max(60, Math.min(118, this.puxa[1] + (e.clientY - this.puxa[0]) / 2)) }); };
+    this.solta = () => { this.puxa = null; }; window.addEventListener('pointermove', this.move); window.addEventListener('pointerup', this.solta);
+  }
+  componentWillUnmount() { clearInterval(this.rel); clearTimeout(this.tm); window.removeEventListener('pointermove', this.move); window.removeEventListener('pointerup', this.solta); }
+  mostra(modo, fala, ms) { clearTimeout(this.tm); this.setState({ modo, fala: fala || '' }); if (this._olhos && modo === 'senha') this._olhos.style.transform = 'translate(11px,0)'; this.tm = setTimeout(() => this.setState({ modo: 'repouso', fala: '' }), ms); }
+  renderVals() {
+    const s = this.state, g = s.agora, p = (n) => String(n).padStart(2, '0'), fala = !!s.fala, feliz = s.modo === 'aviso', w = fala ? 600 : 300, sen = s.modo === 'senha', ri = s.modo === 'risada';
+    const hh = p(g.getHours()), mm = p(g.getMinutes()), t = (nome, faz) => ({ nome, faz });
+    return {
+      raiz: this.raizRef, olhos: this.olhosRef, olhos2: this.olhos2Ref, naMesa: s.tela === 'mesa', nasJanelas: s.tela === 'janelas', barraX: (1440 - w) / 2, barraW: w, barraH: fala ? 72 : 46, ladoOlhos: fala ? 'flex-start' : 'center', folga: fala ? 26 : 0, temFala: fala, fala: s.fala, senha: sen,
+      jeito: ri ? 'ri' : sen ? 'espia' : '', oeW: ri || sen ? 14 : 9, oeH: ri || sen ? 4 : feliz ? 12 : 20, odW: ri ? 14 : sen ? 11 : 9, odH: ri ? 4 : sen ? 9 : feliz ? 12 : 20,
+      abrir: () => this.setState({ tela: 'janelas', fora: [], legenda: 'Arraste os números para esticar. Clique numa janela para ir até ela.' }), volta: () => this.setState({ tela: 'mesa' }),
+      testes: [t('Mostrar as janelas abertas', () => this.setState({ tela: 'janelas', fora: [] })), t('Digitar uma senha', () => this.mostra('senha', '', 5000)), t('Fazer ela rir', () => this.mostra('risada', '', 3500)), t('Ver um lembrete do dia', () => this.mostra('aviso', 'João, hoje é o último dia para entregar o projeto do Hackathon, até meia-noite.', 7000)), t('Medir a internet', () => this.mostra('aviso', 'Muito rápida: baixa 90 MB/s (717 mega), envia 43 MB/s.', 6000))],
+      abreWhats: () => this.mostra('aviso', 'Abrindo WhatsApp.', 2500), abreClaude: () => this.mostra('aviso', 'Abrindo Claude.', 2500), abreGpt: () => this.mostra('aviso', 'Abrindo ChatGPT.', 2500),
+      chega: () => this.setState({ barra: true }), sai: () => this.setState({ barra: false }), pegaH: s.barra ? 120 : 70, docaY: s.barra ? 52 : 7, winY: s.barra ? 0 : -46, barraFora: s.barra ? 'false' : 'true', relogio: hh + ':' + mm,
+      linhas: [hh, mm].map((x) => ({ n: [...x].map((c) => ({ d: N[c] })) })), alto: s.alto, pega: (e) => { this.puxa = [e.clientY, this.state.alto]; }, sem: g.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''), dia: g.getDate() + ' ' + g.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''), legenda: s.legenda,
+      janelas: J.filter((j) => !s.fora.includes(j[0])).map(([nome, fundo]) => ({ nome, fundo, vai: () => { this.setState({ tela: 'mesa' }); this.mostra('aviso', nome + ' está na frente.', 2500); }, fecha: () => this.setState({ fora: [...s.fora, nome], legenda: 'Fechei “' + nome + '”.' }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-19T21:17:39.826Z"
+ },
+ "title": "Protótipo do meu computador",
+ "launch": {
+  "view": "focused",
+  "file": "Main.dc.html"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 810,
+   "title": "Área de trabalho (comece aqui)",
+   "is_interactive": true
+  },
+  "Esfera.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 810,
+   "title": "Esfera de janelas",
+   "is_interactive": true
+  },
+  "Nucleo.dc.html": {
+   "x": 0,
+   "y": 930,
+   "w": 1440,
+   "h": 810,
+   "title": "Núcleo",
+   "is_interactive": true
+  },
+  "Comando.dc.html": {
+   "x": 1520,
+   "y": 930,
+   "w": 1440,
+   "h": 810,
+   "title": "Comando (no lugar da busca)",
+   "is_interactive": true
+  },
+  "Aplicativos.dc.html": {
+   "x": 0,
+   "y": 1860,
+   "w": 1440,
+   "h": 810,
+   "title": "Aplicativos (no lugar do Iniciar)",
+   "is_interactive": true
+  },
+  "Central.dc.html": {
+   "x": 1520,
+   "y": 1860,
+   "w": 1440,
+   "h": 810,
+   "title": "Central",
+   "is_interactive": true
+  },
+  "Noite.dc.html": {
+   "x": 0,
+   "y": 2790,
+   "w": 1440,
+   "h": 810,
+   "title": "Versão noite",
+   "is_interactive": true
+  },
+  "Bloqueio.dc.html": {
+   "x": 1520,
+   "y": 2790,
+   "w": 1440,
+   "h": 810,
+   "title": "Tela de bloqueio",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Esfera.dc.html",
+  "Nucleo.dc.html",
+  "Comando.dc.html",
+  "Aplicativos.dc.html",
+  "Central.dc.html",
+  "Noite.dc.html",
+  "Bloqueio.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

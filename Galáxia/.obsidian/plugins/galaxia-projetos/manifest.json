@@ -1,0 +1,9 @@
+{
+  "id": "galaxia-projetos",
+  "name": "Galáxia de Projetos",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Mostra cada projeto como um sistema em órbita, agrupado por status.",
+  "author": "Local",
+  "isDesktopOnly": true
+}

@@ -1,0 +1,9 @@
+# O programa é montado na sua máquina, a partir do código (INSTALAR.cmd).
+/Iris/Iris.exe
+# Laboratório: cópias antigas do código e do programa, só para comparar.
+/.lab-sequencias/
+# Cópia de uso da Íris: tem conversas e lembretes.
+/previas-iris/app/
+/previas-iris/build/
+# Arquivo solto do Chrome.
+overrides.json

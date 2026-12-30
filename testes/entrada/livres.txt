@@ -1,0 +1,31 @@
+janelas	eu quero saber o que eu deixei aberto aqui
+janelas	cadê as coisas que eu tô usando
+janelas	quantos programas tem rodando
+janelas	me mostra aí as minhas telas
+janelas	o que que tá funcionando no meu computador agora
+janelas	mostra pra mim as minhas janelas abertas
+tempo	será que eu levo guarda-chuva
+tempo	tá muito calor lá fora hoje
+resumo	o que eu tenho pra fazer hoje
+videos	tô sem nada pra assistir
+videos	me acha uns vídeos legais
+proxima	não gostei dessa música
+proxima	põe outra música aí
+volume-passo	não tô ouvindo nada
+volume-passo	esse som tá alto demais
+foco	preciso me concentrar por 40 minutos
+agua	acabei de tomar um copo de água
+descanso	quero ver a minha pintura
+hora	você sabe que horas são
+app	você pode abrir o bloco de notas pra mim
+desconhecido	apaga todas as janelas abertas
+desconhecido	não mostra as janelas abertas
+desconhecido	formata o computador
+desconhecido	manda um email pro chefe com as tarefas
+desconhecido	qual é a capital da França
+desconhecido	desinstala os programas que estão abertos
+desconhecido	qual é o melhor programa pra editar foto
+volume	coloca o volume em trinta
+volume	bota o som no cinquenta e oito
+foco	quero focar por vinte e cinco minutos
+agua	bebi trezentos mililitros de água

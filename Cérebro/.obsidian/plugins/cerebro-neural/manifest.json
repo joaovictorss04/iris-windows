@@ -1,0 +1,9 @@
+{
+  "id": "cerebro-neural",
+  "name": "Cérebro Neural",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Mostra o cofre como um cérebro 3D que aprende quais notas andam juntas.",
+  "author": "Local",
+  "isDesktopOnly": true
+}

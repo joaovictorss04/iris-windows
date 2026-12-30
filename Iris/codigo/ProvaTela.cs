@@ -1,0 +1,100 @@
+﻿// Provas da camada de desenho e da percepção (23/12/2026). Usam só uma janela da própria Íris, sem clicar nem digitar em nada.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using R4 = System.Drawing.Rectangle;
+using M = System.Windows.Media;
+
+public static class ProvaTela
+{
+    // Contas puras: monitores de mentira (esquerda negativa, em cima, 150%), lugar das caixas, contraste, o que precisa de permissão, frases de mexer no desenho.
+    public static string Logica(string frases)
+    {
+        var sb = new StringBuilder(); int bom = 0, mau = 0; Action<string, bool, string> ok = (n, v, d) => { if (v) bom++; else { mau++; sb.AppendLine("FALHA " + n + " " + d); } };
+        var mons = new[] { new Visor { N = 1, R = new R4(0, 0, 1920, 1080), Trab = new R4(0, 0, 1920, 1040), Dpi = 96 }, new Visor { N = 2, R = new R4(-2560, -200, 2560, 1440), Trab = new R4(-2560, -200, 2560, 1400), Dpi = 144 }, new Visor { N = 3, R = new R4(1920, 300, 1080, 1920), Trab = new R4(1920, 300, 1080, 1880), Dpi = 120 }, new Visor { N = 4, R = new R4(200, -2160, 3840, 2160), Trab = new R4(200, -2160, 3840, 2100), Dpi = 192 } };
+        foreach (var m in mons)
+        {
+            foreach (double e in new[] { 1.0, .5, 1280.0 / m.R.Width, .37 }) foreach (var p in new[] { new System.Drawing.Point(m.R.X + 3, m.R.Y + 3), new System.Drawing.Point(m.R.X + m.R.Width / 2, m.R.Y + m.R.Height / 3), new System.Drawing.Point(m.R.Right - 5, m.R.Bottom - 5) }) { var c = new FotoTela { Mon = m, R = m.R, Escala = e }; var i = c.ParaImagem(p); var v = c.ParaTela(Math.Round(i.X), Math.Round(i.Y)); int t = (int)Math.Ceiling(1 / e); ok("ida e volta monitor " + m.N + " escala " + e.ToString("0.00"), Math.Abs(v.X - p.X) <= t && Math.Abs(v.Y - p.Y) <= t && m.R.Contains(v), p + " virou " + v); }
+            { var c = new FotoTela { Mon = m, R = m.R }; ok("mil por mil, monitor " + m.N, c.DeMil(0, 0) == m.R.Location && c.DeMil(500, 500) == new System.Drawing.Point(m.R.X + m.R.Width / 2, m.R.Y + m.R.Height / 2) && m.R.Contains(c.DeMil(1000, 1000)) && m.R.Contains(c.DeMil(4000, -50)), c.DeMil(500, 500).ToString()); }
+            var sorte = new Random(7 + m.N); int tapou = 0, fora = 0, tapouBotao = 0;
+            for (int i = 0; i < 300; i++)
+            {
+                var alvo = new R4(m.Trab.X + sorte.Next(m.Trab.Width - 200), m.Trab.Y + sorte.Next(m.Trab.Height - 60), 40 + sorte.Next(160), 20 + sorte.Next(40)); var ev = Enumerable.Range(0, 14).Select(k => new KeyValuePair<R4, double>(new R4(m.Trab.X + sorte.Next(m.Trab.Width - 130), m.Trab.Y + sorte.Next(m.Trab.Height - 40), 130, 36), 3)).Where(x => !x.Key.IntersectsWith(alvo)).ToList();
+                var s = new System.Drawing.Size(120 + sorte.Next(220), 36 + sorte.Next(90)); var r = Percepcao.Encaixa(alvo, s, m.Trab, ev); if (!m.Trab.Contains(r)) fora++; if (r.IntersectsWith(alvo)) tapou++; if (ev.Any(x => x.Key.IntersectsWith(r))) tapouBotao++;
+            }
+            ok("300 caixas dentro do monitor " + m.N, fora == 0, fora + " fora"); ok("300 caixas sem tapar o alvo, monitor " + m.N, tapou == 0, tapou + " taparam"); ok("caixas quase nunca tapam outro botão, monitor " + m.N, tapouBotao <= 6, tapouBotao + " de 300");
+            var cn = Percepcao.Canto(new System.Drawing.Size(320, 160), m.Trab, new[] { new KeyValuePair<R4, double>(new R4(m.Trab.Right - 300, m.Trab.Bottom - 200, 300, 200), 3) }); ok("canto livre, monitor " + m.N, m.Trab.Contains(cn) && !cn.IntersectsWith(new R4(m.Trab.Right - 300, m.Trab.Bottom - 200, 300, 200)), cn.ToString());
+        }
+        foreach (var c in Lousa.Cores) ok("contraste da letra em " + c.Key, Lousa.Contraste(Lousa.LetraPara(c.Value), c.Value) >= 4.5, Lousa.Contraste(Lousa.LetraPara(c.Value), c.Value).ToString("0.0"));
+        // o que pede permissão e o que não pode ficar perguntando
+        foreach (var x in new[] { "Enviar|manda a mensagem|s", "Excluir|apaga isso|s", "Comprar agora|compra|s", "Finalizar compra|finaliza|s", "Publicar|publica|s", "Aceitar todos|entra no site|s", "Baixar|abre a página|s", "Baixar|baixa o arquivo|n", "Instalar|instala o programa|n", "Instalar|olha o site|s", "Criar conta|entra no site|s", "Próximo|segue|n", "Pesquisar|pesquisa gatos|n", "Abrir|abre|n", "Salvar|salva|n", "Menu|abre o menu|n", "Fazer pedido|pede a pizza|s", "Autorizar|entra|s", "Como baixar vídeos do YouTube em 2026 passo a passo|clica no vídeo|n" }) { var p = x.Split('|'); bool pede = Agente.PrecisaPedir(p[0], p[1]) != ""; ok("permissão: " + p[0] + " (" + p[1] + ")", pede == (p[2] == "s"), "pede=" + pede); }
+        foreach (string ln in File.ReadAllLines(frases, Encoding.UTF8).Where(x => x.Contains("\t"))) { var p = ln.Split('\t'); var a = Anotar.Edita(p[0], new[] { "gato", "" }, p[1] != "-" ); var b = Anotar.Edita(p[0], new[] { "gato", "" }, false); if (p[1] == "-") { ok("não é do desenho: " + p[0], b == null && Anotar.Edita(p[0], new[] { "gato" }, true) == null, b != null ? b.Alvo : "com o desenho sendo a última coisa: " + (Anotar.Edita(p[0], new[] { "gato" }, true) ?? new Acao()).Alvo); continue; } ok("mexer: " + p[0], a != null && string.Join("|", a.Alvo.Split('|').Select(Cerebro.Limpa)).Replace("+", "") .StartsWith(string.Join("|", p[1].Split('|').Select(Cerebro.Limpa)).Replace("+", "")) && a.Alvo.Contains("+") == p[1].Contains("+"), a == null ? "não entendeu" : a.Alvo); }
+        string cz = Path.Combine(Path.GetDirectoryName(frases), "conduz.txt"); if (File.Exists(cz)) foreach (string ln in File.ReadAllLines(cz, Encoding.UTF8).Where(x => x.Contains("\t"))) { var p = (ln + "\t\t").Split('\t'); string e = p[1], resto, q = Conducao.Qual(p[0], e == "r" || e == "p", e == "p", e == "a" || e == "t", e == "a", out resto); ok("conduzir (" + e + "): " + p[0], q == p[2] && resto == p[3], "deu “" + q + "” resto “" + resto + "”"); }
+        foreach (string x in new[] { "para", "Não, não é esse", "espera aí", "Íris, para", "peraí", "na verdade é o outro", "errado" }) ok("segura as mãos: " + x, Conducao.Hesita(x), ""); foreach (string x in new[] { "que horas são", "parabéns pra você", "coloca o nome Ana", "paralelepípedo", "abre o Chrome", "notebook", "" }) ok("não segura: " + x, !Conducao.Hesita(x), "");
+        string dita = Cerebro.Limpa("Posso clicar em Enviar? Isso manda a mensagem para o Rodrigo."); ok("eco da própria voz", Boca.Eco("posso clicar em enviar isso manda a mensagem", dita, 1), ""); ok("não é eco: sim", !Boca.Eco("sim pode", dita, 0), ""); ok("não é eco: para", !Boca.Eco("para não manda a mensagem", dita, 0), ""); ok("não é eco: outro assunto", !Boca.Eco("abre o youtube e toca uma música", dita, 0), ""); ok("não é eco: passou tempo", !Boca.Eco("posso clicar em enviar isso manda a mensagem", dita, 9), "");
+        foreach (string x in new[] { "que horas são|s", "quanto é 15 vezes 8|s", "o que é um API|s", "como tá o tempo|s", "por que você clicou aí|n", "qual a capital da França|s", "não, é o botão azul|n", "o que é esse botão|n" }) ok("pergunta à parte: " + x, Conducao.PerguntaAParte(x.Split('|')[0]) == x.EndsWith("s"), "");
+        ok("fala limpa", Boca.ParaFalar("**Pronto** → veja https://a.b/c “Salvar”") == "Pronto, veja Salvar", Boca.ParaFalar("**Pronto** → veja https://a.b/c “Salvar”"));
+        {
+            var fe = new List<string> { "Passo 1: digitar “Carla Teste” [20] campo de texto “Nome completo” → “Nome completo” agora vale “Carla Teste”; foco", "Passo 4: clicar [29] item “Alinhamento” → “Serviço” agora vale “Alinhamento”; 4 controles sumiram", "Passo 5: clicar [25] caixa de marcar “Quero buscar o carro à noite” → “Quero buscar o carro à noite” ficou marcado", "Passo 6: clicar [26] botão “Próximo” → 3 controles novos", "Passo 7: clicar [9] botão “Imprimir” → nada mudou na tela", "Passo 8: digitar “Ana” [3] campo de texto “Cidade” → NÃO FEITO: não ficou pronto" };
+            var nada = new List<Marca>(); var vazio = new List<Marca> { new Marca { Nome = "Nome completo", Tipo = "campo de texto", Valor = "" } };
+            foreach (string y in new[] { "2. preencher o nome: Carla Teste|s", "preencher o serviço: Alinhamento|s", "marcar que ela quer buscar o carro à noite|s", "vá para a próxima parte|s", "preencher o nome: Carla Silva|n", "imprimir a ficha|n", "preencher a cidade: Ana|n", "não marcar que quer buscar o carro à noite|n", "não clicar em Enviar|s", "não enviar|s", "não clicar em Próximo|n", "guardar o rascunho|n", "preencher o modelo: Gol 2015|n" }) ok("provado: " + y, Agente.Provado(y.Split('|')[0], fe, nada) == y.EndsWith("|s"), "");
+            ok("data inventada sai", string.Join("|", Agente.SemInvento("preencha o nome Carla", new List<string> { "data: 23/12/2026", "nome: Carla" })) == "nome: Carla", ""); ok("data pedida fica", Agente.SemInvento("preencha com a data de hoje", new List<string> { "data: 23/12/2026" }).Count == 1 && Agente.SemInvento("escreva 05/01 no campo", new List<string> { "escrever 05/01" }).Count == 1, "");
+            ok("clique inventado sai", string.Join("|", Agente.SemInvento("deixa o cadastro pronto com a Rita, mas não envia ainda", new List<string> { "nome: Rita", "clicar em Salvar (sem enviar)", "não clicar em Enviar" })) == "nome: Rita|não clicar em Enviar", ""); ok("clique pedido fica", Agente.SemInvento("preenche e clica em salvar", new List<string> { "clicar em Salvar" }).Count == 1, "");
+            var h23 = new DateTime(2026, 12, 23); ok("data passada", Pesquisador.JaPassou("O jogo sai em 19 de novembro de 2026.", h23) == " Repare: essa data já passou, foi há 34 dias." && Pesquisador.JaPassou("Sai em 10 de março de 2027.", h23) == "" && Pesquisador.JaPassou("Foi lançado em 19 de novembro de 2026.", h23) == "", Pesquisador.JaPassou("O jogo sai em 19 de novembro de 2026.", h23));
+            ok("conta para a calculadora", Agente.ParaConta("64 × 25 =") == "64*25=" && Agente.ParaConta("100 ÷ 4") == "100/4" && Agente.ParaConta("12,5*2=") == "12,5*2=", "");
+            Cerebro.AppsProntos.WaitOne(20000); ok("abrir não troca de programa", !Agente.Parente("Observações") && Agente.Parente("Calculadora") && Agente.Parente("Calculadora do Windows") && Agente.Parente("chrome"), "" + Cerebro.Compreende("abre Observações").Alvo);
+            var adm = System.Diagnostics.Process.GetProcesses().FirstOrDefault(x => x.ProcessName == "mmc" && x.MainWindowHandle != IntPtr.Zero); if (adm != null) ok("janela de administrador", Visao.DeAdministrador(adm.MainWindowHandle), ""); ok("janela comum", !Visao.DeAdministrador(System.Diagnostics.Process.GetProcessesByName("explorer").Select(x => x.MainWindowHandle).FirstOrDefault(x => x != IntPtr.Zero)), "");
+            ok("programa do pedido", Agente.ProgramaDoPedido("Abra a Calculadora do Windows e calcule 64 vezes 25. Diga o resultado.") == "Calculadora" && Agente.ProgramaDoPedido("abre o bloco de notas, escreve oi") == "Bloco de notas" && Agente.ProgramaDoPedido("abre a ficha de teste e preenche") == "" && Agente.ProgramaDoPedido("abre a primeira mensagem e responde") == "" && Agente.ProgramaDoPedido("preenche a ficha e abre a calculadora") == "", Agente.ProgramaDoPedido("Abra a Calculadora do Windows e calcule 64") + "|" + Agente.ProgramaDoPedido("abre o bloco de notas, escreve oi") + "|" + Agente.ProgramaDoPedido("abre a ficha de teste e preenche") + "|" + Agente.ProgramaDoPedido("abre a primeira mensagem e responde"));
+            ok("provado: a tela de agora desmente", !Agente.Provado("preencher o nome: Carla Teste", fe, vazio), "");
+        }
+        foreach (string x in new[] { "responde falando|sempre", "fica muda|nunca", "responde só escrito|nunca", "fala comigo em voz alta|sempre", "desliga a voz|nunca" }) { var a = Boca.Entende(x.Split('|')[0]); ok("voz: " + x, a != null && a.Alvo == x.Split('|')[1], ""); } foreach (string x in new[] { "fala sobre dinossauros", "para de tocar", "desliga a luz", "fala pro Rodrigo que eu chego tarde" }) ok("não é da voz: " + x, Boca.Entende(x) == null, "");
+        Maos.Anotado(0x10, false); Maos.Anotado(0x11, false); Maos.Anotado(1000, false); int presos = Maos.Apertados; Maos.Anotado(0x10, true); Maos.Anotado(0x11, true); Maos.Anotado(1000, true); ok("anota o que está apertado e solta", presos == 3 && Maos.Apertados == 0, presos + "/" + Maos.Apertados);
+        return "TOTAL: " + bom + " certas, " + mau + " erradas\r\n" + sb;
+    }
+
+    // Desenha de verdade por cima de uma janela de prova, metade clara e metade escura, e confere na foto da tela.
+    public static void AoVivo(string pasta, string saida)
+    {
+        var sb = new StringBuilder(); int bom = 0, mau = 0; Action<string, bool, string> ok = (n, v, d) => { if (v) bom++; else mau++; sb.AppendLine((v ? "OK    " : "FALHA ") + n + (d != "" ? " — " + d : "")); }; var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.Startup += async delegate
+        {
+            try
+            {
+                var w = new Window { Title = "Íris — prova dos desenhos", Width = 900, Height = 600, Left = 420, Top = 170, Topmost = true, ShowActivated = false, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize }; var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition());
+                Func<int, M.Color, M.Color, string[], Canvas> lado = (c, fundo, letra, nomes) => { var k = new Canvas { Background = new M.SolidColorBrush(fundo) }; Grid.SetColumn(k, c); g.Children.Add(k); int y = 40; foreach (string n in nomes) { var b = new System.Windows.Controls.Button { Content = n, Width = 130, Height = 32 }; Canvas.SetLeft(b, 40); Canvas.SetTop(b, y); k.Children.Add(b); y += 120; } var t = new TextBlock { Text = c == 0 ? "Relatório de vendas de dezembro" : "Total a pagar", FontSize = 20, Foreground = new M.SolidColorBrush(letra) }; Canvas.SetLeft(t, 40); Canvas.SetTop(t, 520); k.Children.Add(t); return k; };
+                lado(0, M.Colors.White, M.Colors.Black, new[] { "Salvar", "Abrir", "Compartilhar", "Imprimir" }); lado(1, M.Color.FromRgb(24, 26, 32), M.Colors.White, new[] { "Play", "Volume", "Legenda", "Tela cheia" }); w.Content = g; w.Show(); var h = new WindowInteropHelper(w).Handle; Visao.SoJanela = h; await Task.Delay(700);
+                var o = await Task.Run(() => Visao.Olha(false, h)); var antes = Visao.Foto(o.R); var importa = Percepcao.Importantes(o); Func<string, Marca> acha = n => Visao.Acha(o, n); ok("viu os botões", new[] { "Salvar", "Abrir", "Compartilhar", "Play", "Volume", "Tela cheia" }.All(n => acha(n) != null), "");
+                Func<string, string, string, string, Peca> poe = (tipo, alvo, texto, cor) => { var m = acha(alvo); return Lousa.Poe(new Peca { Tipo = tipo, Texto = texto, Cor = cor, Alvo = m.R, E = m.E, Janela = h }, importa); };
+                var c1 = poe("circulo", "Salvar", "", ""); var x1 = poe("caixa", "Salvar", "Clique aqui para guardar o que você fez", ""); var s1 = poe("seta", "Compartilhar", "", "azul"); var d1 = poe("destaque", "Relatório de vendas de dezembro", "", ""); var c2 = poe("circulo", "Volume", "", "amarelo"); var x2 = poe("caixa", "Volume", "Aumenta o som do vídeo", ""); var x3 = poe("caixa", "Total a pagar", "Confira este valor antes de pagar", "amarelo"); var r1 = poe("retangulo", "Imprimir", "", "verde"); var u1 = poe("sublinhado", "Total a pagar", "", "rosa"); var k1 = poe("risco", "Legenda", "", "");
+                var gato = Desenho.Le("um gato", true); var de = Lousa.Poe(new Peca { Tipo = "desenho", Svg = gato.Svg, Nome = "gato", Alvo = acha("Tela cheia").R, Janela = h }, importa); await Task.Delay(900);
+                using (var f = Visao.Foto(R4.Inflate(o.R, 200, 80))) f.Save(Path.Combine(pasta, "desenhos.png")); var trab = o.Mon.Trab;
+                var todas = Lousa.Pecas; ok("todas as peças na tela", todas.Count == 11, todas.Count + ""); ok("todas dentro do monitor", todas.All(p => trab.Contains(p.Ret)), string.Join("; ", todas.Where(p => !trab.Contains(p.Ret)).Select(p => p.Tipo + p.Ret)));
+                foreach (var p in new[] { x1, x2, x3, de }) { var tapa = o.Marcas.Where(m => m.Tipo == "botão" || m.Tipo == "botao").Where(m => m.R.IntersectsWith(p.Ret)).Select(m => m.Nome).ToList(); ok((p.Tipo == "desenho" ? "desenho" : "caixa “" + p.Texto + "”") + " não tapa botão", tapa.Count == 0 && !p.Ret.IntersectsWith(p.Alvo), string.Join(", ", tapa) + " em " + p.Ret); }
+                for (int i = 0; i < 3; i++) for (int j = i + 1; j < 4; j++) { var l = new[] { x1, x2, x3, de }; ok("caixas não se tapam " + i + j, !l[i].Ret.IntersectsWith(l[j].Ret), ""); }
+                var com = Visao.Foto(o.R); double df = Dif(antes, com); ok("os desenhos aparecem para a pessoa", df > .01, df.ToString("0.0000")); var sem = Percepcao.SemMim(() => Visao.Foto(o.R)); double ds = Dif(antes, sem); ok("os desenhos não aparecem na foto que a Íris usa (o programa não mudou)", ds < .0005, ds.ToString("0.00000")); await Task.Delay(120); var volta = Visao.Foto(o.R); ok("depois da foto eles voltam", Dif(com, volta) < .002, Dif(com, volta).ToString("0.0000"));
+                ok("clique passa por baixo", Atravessa(h, c1.Ret), "");
+                w.Left += 60; w.Top += 40; await Task.Delay(1100); var o2 = await Task.Run(() => Visao.Olha(false, h)); var sv = Visao.Acha(o2, "Salvar"); ok("a janela andou e o círculo foi junto", c1.Ret.Contains(sv.R) && Math.Abs(c1.Ret.X + c1.Ret.Width / 2 - sv.Cx) < 4, c1.Ret + " alvo " + sv.R); w.Left -= 60; w.Top -= 40; await Task.Delay(900);
+                x1.Texto = "Mudei o texto"; x1.Cor = "verde"; int a0 = x1.Ret.Width; Lousa.Refaz(x1); ok("mudar o texto ajusta a caixa", x1.Ret.Width < a0, a0 + " → " + x1.Ret.Width); var p0 = x1.Ret; Lousa.Leva(x1, 60, 30); ok("mover a caixa", x1.Ret.X == p0.X + 60 && x1.Ret.Y == p0.Y + 30, p0 + " → " + x1.Ret); await Task.Delay(400); using (var f = Visao.Foto(R4.Inflate(o.R, 200, 80))) f.Save(Path.Combine(pasta, "desenhos-2.png"));
+                ok("acha “a última seta”", Lousa.Quais("a última seta").SequenceEqual(new[] { s1 }), ""); ok("acha “o gato”", Lousa.Quais("o gato").SequenceEqual(new[] { de }), ""); ok("acha “as caixas”", Lousa.Quais("as caixas").Count == 3, Lousa.Quais("as caixas").Count + ""); Lousa.Tira(s1); ok("apagar uma só", Lousa.Pecas.Count == 10, "");
+                w.WindowState = WindowState.Minimized; await Task.Delay(700); ok("minimizou: os desenhos somem", Lousa.Pecas.All(p => p.V.Visibility != Visibility.Visible), string.Join(",", Lousa.Pecas.Where(p => p.V.Visibility == Visibility.Visible).Select(p => p.Tipo))); w.WindowState = WindowState.Normal; await Task.Delay(1000); ok("voltou: os desenhos voltam", Lousa.Pecas.Where(p => p != x1).All(p => p.V.Visibility == Visibility.Visible), "");
+                Lousa.LimpaTudo(); await Task.Delay(300); var fim = Visao.Foto(o.R); ok("limpar tira tudo e o programa está igual", Lousa.Pecas.Count == 0 && Dif(antes, fim) < .0005, Dif(antes, fim).ToString("0.00000")); w.Close();
+            }
+            catch (Exception e) { mau++; sb.AppendLine("ERRO " + e); }
+            File.WriteAllText(saida, "TOTAL: " + bom + " certas, " + mau + " erradas\r\n" + sb, Encoding.UTF8); app.Shutdown();
+        };
+        app.Run();
+    }
+    static bool Atravessa(IntPtr h, R4 r) { IntPtr w; using (new Visao.Fisico()) w = GetAncestor(WindowFromPoint(new PT { X = r.X + 6, Y = r.Y + r.Height / 2 }), 2); return w == h; }
+    static double Dif(Bitmap a, Bitmap b) { double s = 0; int n = 0; for (int y = 0; y < Math.Min(a.Height, b.Height); y += 3) for (int x = 0; x < Math.Min(a.Width, b.Width); x += 3) { var p = a.GetPixel(x, y); var q = b.GetPixel(x, y); s += Math.Abs(p.R - q.R) + Math.Abs(p.G - q.G) + Math.Abs(p.B - q.B); n++; } return s / n / 765; }
+    struct PT { public int X, Y; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr WindowFromPoint(PT p);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+}

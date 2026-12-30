@@ -1,0 +1,10 @@
+import fs from 'node:fs'; let f,h; const t=(a,b,n=1)=>{const q=h.split(a).length-1;if(q!==n)throw new Error(f+' '+q+'x '+a.slice(0,60));h=h.split(a).join(b)};
+f='pintura/pintura.html';h=fs.readFileSync(f,'utf8');
+t('void main(){\n  vec2 p=(gl_FragCoord.xy/R*','vec3 cor(vec2 fc){\n  vec2 p=(fc/R*'); t('vec2 v=gl_FragCoord.xy/R; c*=.42','vec2 v=fc/R; c*=.42'); t('vec3(1.03,.98,.88); o=vec4(c,1);}','vec3(1.03,.98,.88); return c;}\nvoid main(){vec3 s=vec3(0);for(int i=0;i<4;i++)s+=cor(gl_FragCoord.xy+vec2(i==0?-.125:i==1?.375:i==2?.125:-.375,i==0?-.375:i==1?-.125:i==2?.375:.125));o=vec4(s*.25,1);}');
+t('i<230;','i<380;'); t('t+=m.x*.55','t+=m.x*.36'); fs.writeFileSync(f,h);
+f='project/Main.dc.html';h=fs.readFileSync(f,'utf8');
+t('.so input{font:inherit;color:inherit;outline:none}','.so input{font:inherit;color:inherit;outline:none}.so input::placeholder{color:var(--sub);opacity:1}');
+t('px {{ ny }}px"></sc-if>','px {{ ny }}px"><div aria-hidden="true" style="position: absolute; inset: 0; opacity: {{ veu }}; background: linear-gradient(90deg, rgba(18,11,5,.86) 0%, rgba(18,11,5,.72) 26%, rgba(18,11,5,0) 46%), linear-gradient(0deg, rgba(18,11,5,.7) 0%, rgba(18,11,5,0) 24%)"></div></sc-if>');
+t('eQuadro: qd,',"eQuadro: qd, veu: s.img ? 1 : 0,"); fs.writeFileSync(f,h);
+f='navegar.mjs';h=fs.readFileSync(f,'utf8');
+t("const c = await a.js(cortes);","const c = await a.js(cortes); if (nome === 'central') ok('cenário escolhido aparece marcado', await a.js(`(()=>{const b=[...document.querySelectorAll('button')].filter(x=>['Quadro','Claro'].includes(x.textContent)).map(x=>getComputedStyle(x).backgroundColor);return b[0]!==b[1]&&b[0]!=='rgba(0, 0, 0, 0)'})()`), await a.js(`[...document.querySelectorAll('button')].filter(x=>['Quadro','Trabalho'].includes(x.textContent)).map(x=>x.getAttribute('style'))`));"); fs.writeFileSync(f,h);
