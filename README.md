@@ -107,6 +107,10 @@ Mudou o código? Remonte com `powershell -NoProfile -ExecutionPolicy Bypass -Fil
 
 O que vem depois está em [PROXIMOS.md](PROXIMOS.md).
 
+## Licença
+
+[MIT](LICENSE): pode usar, modificar e distribuir, mantendo o aviso de autoria. O Whisper, o Qwen3-VL, o llama.cpp e o Python são baixados à parte e têm as próprias licenças. Os logotipos de outros programas são marcas dos seus donos.
+
 ---
 
 Feita por [João Victor da Silva](https://github.com/joaovictorss04), com ajuda do Claude Code.
